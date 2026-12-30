@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#020010">
@@ -1820,6 +1820,20 @@ window.gsap = {
         .dchip.done-today { border-color: rgba(57,255,20,0.4) !important; }
         /* ── PR TOAST ANIMATION ──────────────────────────────────────────────────── */
         @keyframes prToastIn { from { opacity:0; transform:translate(-50%,-50%) scale(0.7); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+        #tools {display:flex;gap:8px;padding:6px 14px}
+        #tools button,#bulk button {border:1px solid #316578;background:#102337;color:#88efff;border-radius:12px;min-height:44px;font:600 14px system-ui;padding:0 12px;cursor:pointer}
+        #tools button {flex:1;padding:0 3px}
+        #bulk {margin:auto;width:min(94vw,480px);max-height:90dvh;overflow:auto;border:1px solid #316578;border-radius:20px;padding:18px;background:#091224;color:white;font:15px/1.5 system-ui;overflow-wrap:anywhere}
+        #bulk::backdrop {background:#020514df}
+        #bulk h2,#bulk h3 {margin:10px 0;color:#88efff}
+        #bulk input,#bulk textarea {display:block;width:100%;padding:10px;margin:5px 0 14px;background:#101f35;border:1px solid #445878;color:white;border-radius:10px;font:16px/1.4 system-ui}
+        #bulk small,.previous {color:#b2c6df;font:13px/1.5 system-ui}
+        #bulk p {border-bottom:1px solid #253449;padding:6px 0}
+        #planClose {float:right}
+        #planStatus {white-space:pre-wrap;color:#ffca87;margin:12px 0}
+        #bulk #planSave {width:100%;background:#72eddb;color:#061321;margin-top:16px}
+        #bulk button:disabled {opacity:.45}
+        #saveError {position:fixed;top:10%;z-index:99999;background:#842d22;color:white;padding:12px;font:15px system-ui}
     </style>
 </head>
 <body>
@@ -1880,6 +1894,23 @@ window.gsap = {
         </div>
         <div class="wnav" id="wNav"></div>
         <div class="dnav" id="dNav"></div>
+        <div id="tools"><button id="openBulk">＋ Paste workout</button><button id="nextSet"></button></div>
+        <dialog id="bulk" aria-labelledby="bulkTitle">
+            <button id="planClose" aria-label="Close">✕</button>
+            <h2 id="bulkTitle">Paste workout</h2>
+            <label>New program name<input id="planTitle" placeholder="My strength plan" maxlength="90"></label>
+            <label>One exercise per line<textarea id="planText" rows="7" maxlength="25000" spellcheck="false" placeholder="Day 1: Push
+Bench press 3 x 8–10 40kg rest 90s
+Shoulder press 3 sets of 10
+Day 2: Legs
+Squat 4 x 6 60kg"></textarea></label>
+            <small>Use day headings or # for a custom day. Include sets and reps. Rest defaults to 90 seconds. Remove extra instructions. Processed on this device.</small>
+            <div role="status" id="planStatus"></div>
+            <strong id="planSummary"></strong>
+            <div id="planList"></div>
+            <button id="planSave">Save new program</button>
+        </dialog>
+        <div hidden role="alert" id="saveError">Changes unsaved. Export a backup in Settings before closing.</div>
         <div class="area" id="exArea"></div>
         <div class="bott"><button class="fbtn" id="btnFinish">✅ Finish Workout</button><div class="nbox" id="notesBox"><textarea id="notesTxt" placeholder="How did it go? PRs, pain, notes…"></textarea><button id="btnSave">💾 Complete & Save Workout</button></div></div>
     </div>
@@ -2019,20 +2050,31 @@ window.gsap = {
             let pendingDaySwitch = null;
             let recovModalOpen = false;
 
-            function save() { try { localStorage.setItem('gl_anime3_v', DB_VER);
-                    localStorage.setItem('gl_anime3_w', JSON.stringify(W));
-                    localStorage.setItem('gl_anime3_r', JSON.stringify(R));
-                    localStorage.setItem('gl_anime3_h', JSON.stringify(H));
-                    localStorage.setItem('gl_anime3_s', JSON.stringify({ w: aw, d: ad, lcd: lastCompletedDay }));
-                    localStorage.setItem('gl_anime3_n', JSON.stringify(voiceEnabled));
-                    localStorage.setItem('gl_anime3_rec', JSON.stringify(recovLog));
-                    localStorage.setItem('gl_anime3_prs', JSON.stringify(PRs)); } catch (e) {} }
+            function save() {
+                const undo = [];
+                try {
+                    const values = {v:DB_VER,w:W,r:R,h:H,s:{w:aw,d:ad,lcd:lastCompletedDay},n:voiceEnabled,rec:recovLog,prs:PRs};
+                    for (const [suffix,value] of Object.entries(values)) {
+                        const key = 'gl_anime3_' + suffix;
+                        const previous = localStorage.getItem(key);
+                        const next = suffix === 'v' ? value : JSON.stringify(value);
+                        if (previous === next) continue;
+                        localStorage.setItem(key,next);
+                        undo.push([key,previous]);
+                    }
+                    byId('saveError').hidden = true;
+                    return true;
+                } catch (error) {
+                    for (const [key,value] of undo.reverse()) {
+                        try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key,value); }
+                        catch (rollbackError) { console.error(rollbackError); }
+                    }
+                    byId('saveError').hidden = false;
+                    return false;
+                }
+            }
 
             function load() {
-                let ver = localStorage.getItem('gl_anime3_v'); if (ver !== DB_VER) {['gl_anime3_v', 'gl_anime3_w',
-                        'gl_anime3_r', 'gl_anime3_h', 'gl_anime3_s', 'gl_anime3_n', 'gl_anime3_rec', 'gl_anime2_v',
-                        'gl_anime2_w', 'gl_anime2_r', 'gl_anime2_h', 'gl_anime2_s', 'gl_anime2_n'
-                    ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); }
                 try { let x = localStorage.getItem('gl_anime3_w');
                     W = x ? JSON.parse(x) : JSON.parse(JSON.stringify(DEFAULTS)); } catch (e) { W = JSON.parse(JSON
                         .stringify(DEFAULTS)); }
@@ -2058,7 +2100,7 @@ window.gsap = {
                 ed = ad;
             }
 
-            function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+            function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
             function rk(w, d, i, s) { return w + '|' + d + '|' + i + '|' + s; }
 
@@ -2840,6 +2882,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         inp.addEventListener('input', function() {
                             let v = this.value.trim();
                             sRep(aw, ad, i, s, v);
+                            updateSets();
                             let ok = inRng(v, ex.rng);
                             this.classList.remove('ok', 'warn');
                             if (v) this.classList.add(ok ? 'ok' : 'warn');
@@ -3399,15 +3442,17 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 
                 if (!exs.length) { h +=
                         '<div style="text-align:center;color:var(--text-dim);padding:20px;font-size:0.7rem">No exercises. Use ⚙️ Settings to add exercises.</div>'; } else {
-                    exs.forEach((ex, i) => { let ln = lastNReps(aw, ad, i, 3); let rh = ''; for (let s = 0; s < ex
+                    exs.forEach((ex, i) => {  let rh = ''; for (let s = 0; s < ex
                             .sets; s++) { let val = gRep(aw, ad, i, s),
                                 ok = inRng(val, ex.rng),
                                 cls = val ? (ok ? 'ok' : 'warn') : '';
                             rh +=
-                                `<div class="rbox"><label>Set ${s+1}</label><input type="text" class="rep-input ${cls}" id="r${i}s${s}" value="${esc(val)}" placeholder="--" inputmode="numeric"></div>`; }
+                                `<div class="rbox"><label for="r${i}s${s}">Set ${s+1}</label><input type="text" class="rep-input ${cls}" id="r${i}s${s}" value="${esc(val)}" placeholder="--" inputmode="numeric"></div>`; }
                         h += '<div class="card">';
                         h +=
                             `<div class="card-hd"><span class="card-nm">${esc(ex.name)}</span><span style="display:flex;align-items:center;gap:4px"><span class="badge gld">${ex.sets}&times;${ex.rng||'&mdash;'}</span>${(()=>{ let _ws=ex.wt||'',_wn=parseFloat(_ws.replace(/[^0-9.]/g,'')),_wu=_ws.replace(/[0-9. ]/g,'')||'kg',_hw=!isNaN(_wn)&&_wn>0; return _hw ? '<button class="wt-nudge" data-ex="'+i+'" data-delta="-2.5" style="background:rgba(255,45,120,0.18);border:1px solid rgba(255,45,120,0.4);color:var(--pink);border-radius:6px;padding:1px 5px;font-size:0.48rem;cursor:pointer;font-family:inherit">-2.5</button><span class="badge" id="wtBadge'+i+'" style="min-width:40px;text-align:center">'+_wn+_wu+'</span><button class="wt-nudge" data-ex="'+i+'" data-delta="2.5" style="background:rgba(57,255,20,0.12);border:1px solid rgba(57,255,20,0.3);color:var(--neon-green);border-radius:6px;padding:1px 5px;font-size:0.48rem;cursor:pointer;font-family:inherit">+2.5</button>' : '<span class="badge">'+(esc(_ws)||'—')+'</span>'; })()}</span></div>`;
+                        const prev = getSess(aw,ad,1)[0]?.ex?.find(e => e.name === ex.name);
+                        if (prev?.reps?.some(Boolean)) h += '<div class="previous">Last session · '+esc(prev.wt)+' · '+esc(prev.reps.map(r=>r||'–').join(' / '))+' reps</div>';
                         h += `<div class="rgrid">${rh}</div>`;
                         h +=
                             `<div class="trow"><span>⏱ ${String(Math.floor(ex.rest/60)).padStart(2,'0')}:${String(ex.rest%60).padStart(2,'0')}</span><button class="rest-btn" id="rb${i}">▶ Start Rest</button></div></div>`; });
@@ -3417,6 +3462,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 updateMuscleBtns();
                 bindModeTabs();
                 bindExerciseInputs(exs);
+                updateSets();
                 } catch(err) {
                     console.error('updateAll error:', err);
                     if (area) area.innerHTML = '<div style="padding:20px;text-align:center;color:var(--red);font-size:0.6rem">⚠️ Render error: ' + (err.message||err) + '<br><br><button onclick="location.reload()" style="margin-top:10px;padding:8px 20px;border:1px solid var(--red);background:rgba(255,23,68,0.1);color:var(--red);border-radius:8px;cursor:pointer;font-family:inherit">Reload App</button></div>';
@@ -3436,6 +3482,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 let _localNoon = new Date(_now.getFullYear(), _now.getMonth(), _now.getDate(), 12, 0, 0);
                 let rec = { w: aw, d: ad, date: _localNoon.toISOString(), notes, ex: [] };
                 let newPRs = [];
+                const old = [{...PRs},{...R},lastCompletedDay];
 
                 exs.forEach((ex, i) => {
                     // Snapshot actual weight from badge if user nudged it this session
@@ -3463,11 +3510,11 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 });
 
                 H.unshift(rec);
-                if (H.length > 200) H = H.slice(0, 200);
+
                 let pfx = aw + '|' + ad + '|';
                 Object.keys(R).forEach(k => { if (k.indexOf(pfx) === 0) delete R[k]; });
                 lastCompletedDay = ad;
-                save();
+                if (!save()) { H.shift(); [PRs,R,lastCompletedDay] = old; return; }
                 document.getElementById('notesBox').style.display = 'none';
                 document.getElementById('notesTxt').value = '';
 
@@ -3482,7 +3529,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     let wn = parseFloat((exRec.wt||'').replace(/[^0-9.]/g,''));
                     let wu = (exRec.wt||'').replace(/[0-9. ]/g,'') || 'kg';
                     // All sets at or above max → increase next session
-                    if (repsArr2.every(r => r >= rng.max)) {
+                    if (repsArr2.length === ex.sets && repsArr2.every(r => r >= rng.max)) {
                         increaseReminders.push({ name: ex.name, current: exRec.wt, suggested: !isNaN(wn)?((wn+2.5).toFixed(1)+wu):'+2.5' });
                     }
                     // Any set below min → deload reminder
@@ -4025,14 +4072,16 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
                 // Check for duplicate session on same date+day
                 let existing = H.findIndex(s => s.w===w && s.d===d && s.date && sessDateStr(s.date)===dateStr);
+                const original = H.slice();
                 if (existing >= 0) {
+                    if (!confirm('Replace this day’s existing workout?')) return;
                     H[existing] = rec; // overwrite if same date
                 } else {
                     H.unshift(rec);
-                    if (H.length > 200) H = H.slice(0,200);
+
                 }
                 H.sort((a,b) => new Date(b.date) - new Date(a.date));
-                save();
+                if (!save()) { H = original; return; }
                 if (mlStatus) { mlStatus.style.color='var(--neon-green)'; mlStatus.textContent='✅ Session logged for ' + dateStr + ' — recovery map updated.'; setTimeout(()=>{ if(mlStatus) mlStatus.textContent=''; },4000); }
                 updateAll();
                 beep(600,0.3); setTimeout(()=>beep(800,0.25),150);
@@ -4124,7 +4173,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
 
             function exportData() {
-                let data = { W, H, recovLog, PRs, exportDate: new Date().toISOString(), version: DB_VER };
+                let data = { W, H, R, aw, ad, lastCompletedDay, voiceEnabled, recovLog, PRs, exportDate: new Date().toISOString(), version: DB_VER };
                 let blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                 let a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
@@ -4138,14 +4187,31 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 reader.onload = function(e) {
                     try {
                         let data = JSON.parse(e.target.result);
-                        if (!data.W || !data.H) throw new Error('Invalid backup file');
-                        W = data.W; H = data.H;
-                        if (data.recovLog) recovLog = data.recovLog;
-                        if (data.PRs) PRs = data.PRs;
-                        aw = Object.keys(W)[0] || '';
-                        ad = Object.keys(W[aw] || {})[0] || '';
+                        const record = v => v && typeof v === 'object' && !Array.isArray(v);
+                        const validEx = ex => record(ex) && typeof ex.name === 'string' &&
+                            Number.isInteger(ex.sets) && ex.sets > 0 && ex.sets <= 100 &&
+                            typeof (ex.wt ?? '') === 'string' && /^[0-9 –—-]*$/.test(ex.rng || '');
+                        if (!record(data.W) || !Object.keys(data.W).length ||
+                            !Object.values(data.W).every(days => record(days) && Object.values(days).every(
+                                list => Array.isArray(list) && list.every(ex => validEx(ex) && Number.isFinite(ex.rest)))) ||
+                            !Array.isArray(data.H) || !data.H.every(session => record(session) &&
+                                Number.isFinite(Date.parse(session.date)) && Array.isArray(session.ex) &&
+                                session.ex.every(ex => validEx(ex) && Array.isArray(ex.reps))) ||
+                            ![data.R,data.recovLog,data.PRs].every(x => x === undefined || record(x)))
+                            throw new Error('Unexpected workout format');
+                        if (!confirm('Replace current workouts, drafts and history with this backup of '+data.H.length+' sessions?')) return;
+                        const old = [W,H,R,recovLog,PRs,aw,ad,lastCompletedDay,voiceEnabled];
+                        W = data.W; H = data.H; R = data.R || {};
+                        recovLog = data.recovLog || {}; PRs = data.PRs || {};
+                        aw = Object.hasOwn(W,data.aw) ? data.aw : Object.keys(W)[0];
+                        ad = Object.hasOwn(W[aw],data.ad) ? data.ad : Object.keys(W[aw])[0] || '';
+                        lastCompletedDay = data.lastCompletedDay || null;
+                        voiceEnabled = data.voiceEnabled ?? voiceEnabled;
+                        if (!save()) {
+                            [W,H,R,recovLog,PRs,aw,ad,lastCompletedDay,voiceEnabled] = old;
+                            return;
+                        }
                         ew = aw; ed = ad;
-                        save();
                         renderWNav(); renderDNav(); updateAll();
                         let st = document.getElementById('importStatus');
                         if (st) { st.textContent = '✅ Restored ' + H.length + ' sessions'; setTimeout(()=>{ if(st) st.textContent=''; }, 4000); }
@@ -4159,6 +4225,93 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 reader.readAsText(file);
             }
 
+            const byId = id => document.getElementById(id);
+            const bulk = byId('bulk');
+            const cleanName = s => s.trim().replace(/\s+/g, ' ');
+            function validName(s) {
+                return s && s.length <= 90 && !/[<>|"'&`\\]/.test(s) && !(s in Object.prototype) && s !== 'prototype';
+            }
+            function parsePlan(text) {
+                let days = Object.create(null), day = 'Day 1', count = 0, errors = [];
+                text.split(/\r?\n/).forEach((raw, i) => {
+                    let line = cleanName(raw.replace(/[*_`]/g,'').replace(/^\s*(?:[-•▪✓✅]|\d+[.)])\s*/, ''));
+                    if (!line || /^[-:| ]+$/.test(line)) return;
+                    const fail = () => errors.push('Line ' + (i+1) + ' · ' + raw.slice(0,100));
+                    if (line.includes('|')) {
+                        const cols = line.replace(/^\||\|$/g,'').split('|').map(cleanName);
+                        if (/^(exercise|movement)$/i.test(cols[0])) return;
+                        if (/^\d+$/.test(cols[1]) && cols[2]) cols.splice(1,2,cols[1]+'x'+cols[2]);
+                        line = cols.join(' ');
+                    }
+                    const match = line.match(/^(.*?)\s*[-–—:(,]*\s*(\d{1,2})\s*(?:sets?\s*(?:(?:of|x|×|[-:,])\s*)?|[x×]\s*)(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?\s*(?:reps?\b)?(.*)$/i);
+                    if (!match) {
+                        if (!/^(?:#|day\s*\d+|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|(?:push|pull|legs|upper|lower|full body)(?: [AB])?$)/i.test(line) && !line.endsWith(':')) return fail();
+                        const title = cleanName(line.replace(/^#+|:$/g,''));
+                        if (!validName(title)) return fail();
+                        day = title;
+                        return;
+                    }
+                    let [,name,sets,min,max,tail] = match;
+                    name = cleanName(name.replace(/[-–—:(, ]+$/,''));
+                    let wt = '', rest = 90;
+                    tail = tail.replace(/(?:@|at\s+)?\s*(\d+(?:\.\d+)?)\s*(kg|lbs?)\b/i, (_,n,u) => { wt=n+u.toLowerCase(); return ''; })
+                        .replace(/(?:rest\s*:?\s*)?(\d+(?:\.\d+)?)\s*(s|secs?|seconds?|m|mins?|minutes?)\b(?:\s*rest)?/i, (_,n,u) => {
+                            rest=Math.round(+n*(/^m/i.test(u)?60:1)); return '';
+                        });
+                    if (!validName(name) || !+sets || +sets>20 || !+min || (max && +max<+min) ||
+                        rest>3600 || /[^\s,():–—-]/.test(tail) || count>=150) return fail();
+                    (days[day] ||= []).push({name,sets:+sets,rng:max ? min+'–'+max : min,wt,rest});
+                    count++;
+                });
+                return {days,count,errors};
+            }
+            function previewPlan() {
+                const title = cleanName(byId('planTitle').value);
+                const {days,count,errors} = parsePlan(byId('planText').value);
+                const issue = !validName(title) ? 'Use a simple program name.' :
+                    Object.hasOwn(W,title) ? 'Choose a new name to keep your existing program.' :
+                    errors.length ? 'Check these lines before saving' : !count ? 'Paste exercises to get started.' : '';
+                byId('planSave').disabled = !!issue;
+                byId('planStatus').textContent = [issue,...errors].join('\n');
+                byId('planSummary').textContent = count + ' exercises · ' + Object.keys(days).length + ' days';
+                byId('planList').innerHTML = Object.entries(days).map(([d,exs]) =>
+                    '<h3>'+esc(d)+'</h3>'+exs.map(ex => '<p>'+esc(ex.name)+'<br><small>'+ex.sets+' × '+ex.rng+' reps · '+(ex.wt || 'No weight')+' · '+ex.rest+'s rest</small></p>').join('')).join('');
+                return issue ? null : {title,days};
+            }
+            byId('openBulk').onclick = () => { previewPlan(); bulk.showModal(); };
+            byId('planClose').onclick = () => bulk.close();
+            bulk.oninput = previewPlan;
+            byId('planSave').onclick = () => {
+                const plan = previewPlan();
+                if (!plan) return;
+                const old = [W,aw,ad];
+                W = {...W,[plan.title]:plan.days};
+                aw = plan.title;
+                ad = Object.keys(plan.days)[0];
+                if (!save()) {
+                    [W,aw,ad] = old;
+                    byId('planStatus').textContent = 'Storage unavailable. Keep your text and free up space.';
+                    return;
+                }
+                stopTimer();
+                selectedMuscle = pendingDaySwitch = null;
+                ew = aw; ed = ad;
+                renderWNav(); renderDNav(); updateAll();
+                byId('planText').value = byId('planTitle').value = '';
+                bulk.close();
+                byId('wNav').querySelector('.on')?.scrollIntoView({block:'nearest'});
+            };
+            function updateSets() {
+                const fields = [...document.querySelectorAll('#exArea .rep-input')];
+                const done = fields.filter(f => f.value.trim()).length;
+                byId('nextSet').textContent = done + '/' + fields.length + ' sets' + (done < fields.length ? ' · Next →' : ' ✓');
+                byId('nextSet').disabled = done === fields.length;
+                byId('nextSet').onclick = () => {
+                    const field = fields.find(f => !f.value.trim());
+                    field?.focus();
+                    field?.scrollIntoView({block:'center'});
+                };
+            }
             load();
             renderWNav();
             renderDNav();
