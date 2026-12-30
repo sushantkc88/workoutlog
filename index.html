@@ -6,6 +6,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#020010">
+    <link rel="icon" href="./icon.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icon.png">
     <title>GYMLOG PRO — Anime AI Scanner</title>
     <style>
     .startup-ring { transition: transform 0.8s ease-in, opacity 0.8s ease-in; }
@@ -1829,11 +1832,46 @@ window.gsap = {
         #bulk input,#bulk textarea {display:block;width:100%;padding:10px;margin:5px 0 14px;background:#101f35;border:1px solid #445878;color:white;border-radius:10px;font:16px/1.4 system-ui}
         #bulk small,.previous {color:#b2c6df;font:13px/1.5 system-ui}
         #bulk p {border-bottom:1px solid #253449;padding:6px 0}
+        #hub #surprise,#bulk #redraw{width:100%;margin:10px 0;background:#242450;border-color:#9388f8;color:#eeeaff}
+        #drawInfo{color:#9eeeda;font-size:14px}
         #planClose {float:right}
         #planStatus {white-space:pre-wrap;color:#ffca87;margin:12px 0}
         #bulk #planSave {width:100%;background:#72eddb;color:#061321;margin-top:16px}
         #bulk button:disabled {opacity:.45}
         #saveError {position:fixed;top:10%;z-index:99999;background:#842d22;color:white;padding:12px;font:15px system-ui}
+        #quick,#metrics{display:flex;align-items:center;gap:8px;padding:0 14px 5px;justify-content:space-between}
+        #metrics{font:600 12px system-ui;color:#86e6dc;flex-wrap:wrap}
+        #quick button,#hub button,.logSet,.timed,#bulk .change{border-radius:12px;border:1px solid #355674;background:#102337;color:#9fefff;min-height:44px;padding:6px 10px;font:600 14px system-ui;cursor:pointer}
+        #quick button{flex:1;padding:3px}
+        #quick button[aria-pressed=true],#hub #generate,.logSet{background:#73f2d3;color:#081924}
+        #hub{margin:auto;background:#0b1328;color:#effaff;border:1px solid #32607b;border-radius:22px;width:min(94vw,500px);max-height:90dvh;overflow:auto;padding:16px;font:15px/1.5 system-ui}
+        #hub::backdrop{background:#040817da}
+        #hub details{padding:10px 0;border-bottom:1px solid #304665}
+        #hub summary{font-weight:650;color:#acfff1;cursor:pointer;padding:10px 0}
+        #hub p,#hub label,#backup{font:14px/1.6 system-ui;color:#bccde2;margin:8px 0;display:block}
+        #hub select,#hub input:not([type=checkbox]),#hub textarea{width:100%;padding:10px 6px;font:16px system-ui;color:#fff;border:1px solid #426178;border-radius:9px;background:#121f39;margin:6px 0;min-width:0}
+        .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+        .chartRow{margin:8px 0;font-variant-numeric:tabular-nums}
+        .chartRow i{display:block;height:7px;border-radius:5px;background:linear-gradient(90deg,#55a6ff,#75f2d6)}
+        .weeks{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+        .weeks span{border-radius:6px;background:#172743;padding:5px 0}
+        .weeks .trained{color:#081924;background:#73f2d3}
+        #exArea .rbox{min-width:54px;flex:1;max-width:95px}
+        #exArea .rbox label{color:#b7c9dd}
+        #exArea .rbox input{width:100%;height:44px;font-size:17px}
+        #exArea .card-hd{flex-wrap:wrap;gap:6px}
+        #exArea .card-nm{font:650 16px system-ui}
+        #exArea .badge,#exArea .rbox label{font:600 12px system-ui}
+        #exArea .wt-nudge{font:600 13px system-ui!important;min-width:44px;min-height:44px}
+        #exArea .rest-btn{font:600 13px system-ui;min-height:44px}
+        .hint{font:14px/1.5 system-ui;color:#94efd9;margin:6px 0}
+        .logSet,.timed{margin:4px 6px 4px 0}
+        .logSet:disabled{opacity:.55}
+        body.training #exArea>:not(.card){display:none!important}
+        body.training #exArea>.card{display:block}
+        body.training #wNav,body.training #dNav{display:none}
+        #bulk .change{float:right;margin-left:5px}
+        #bulk textarea{resize:vertical}
     </style>
 </head>
 <body>
@@ -1895,16 +1933,62 @@ window.gsap = {
         <div class="wnav" id="wNav"></div>
         <div class="dnav" id="dNav"></div>
         <div id="tools"><button id="openBulk">＋ Paste workout</button><button id="nextSet"></button></div>
+        <div id="quick"><button id="gym">Gym mode</button><button id="coach">Coach & progress</button></div>
+        <div id="metrics"><span id="offlineState">Checking offline…</span><span id="live"></span></div>
+        <dialog id="hub">
+          <button id="dismiss" style="float:right">Close</button>
+          <h2>Training hub</h2>
+          <div id="backup"></div>
+          <details open><summary>Build a workout</summary>
+            <div class="pair">
+            <label>Minutes<select id="minutes"><option>15</option><option selected>30</option><option>45</option><option>60</option></select></label>
+            <label>Equipment<select id="equipment"><option>Bodyweight</option><option>Dumbbells</option><option>Full gym</option></select></label>
+            <label>Goal<select id="goal"><option>Muscle growth</option><option>Strength</option><option>Endurance</option></select></label>
+            <label>Focus<select id="focusArea"><option>Full body</option><option>Upper</option><option>Lower</option></select></label>
+            </div>
+            <button id="generate">Preview plan</button>
+            <button id="surprise">🎲 Surprise me · Full body</button>
+            <p>Surprise me uses your time, equipment and goal for a full-body session with equal sets of squat, push, hinge, pull and core work.</p>
+            <p>Approximate duration. Choose loads you can control and review before saving.</p>
+          </details>
+          <details><summary>Recovery & training balance</summary><div id="balance"></div></details>
+          <details><summary>Strength & consistency</summary>
+            <select aria-label="Exercise" id="lift"></select><select id="spanMode" aria-label="Time range"><option>Weekly</option><option>Monthly</option></select>
+            <div id="chart"></div><div id="calendar"></div>
+          </details>
+          <details><summary>Body measurements</summary>
+            <div class="pair"><label>Weight · kg<input type="number" step="0.1" inputmode="decimal" id="bodyKg"></label>
+            <label>Waist · cm<input type="number" step="0.1" inputmode="decimal" id="waist"></label></div>
+            <button id="measure">Save today</button><div id="measures"></div>
+          </details>
+          <details><summary>Training preferences</summary>
+            <label>Available weight increment (kg or lb)<input type="number" inputmode="decimal" step=".25" id="stepSize"></label>
+            <label>Effort on last working sets<select id="effort"><option>Unknown</option><option>2+ reps left</option><option>Near limit</option></select></label>
+            <label>Readiness<select id="readiness"><option>Use recovery estimate</option><option>Feeling tired</option></select></label>
+            <label><input type="checkbox" id="autoRest"> Start rest on set completion</label>
+            <label><input type="checkbox" id="sound"> Sound alerts</label>
+            <button id="prefs">Save preferences</button>
+          </details>
+          <details><summary>Ask ChatGPT</summary>
+            <p>Review before sharing. Includes up to 12 sessions without personal notes or body measurements. Paste the reply in Paste workout.</p>
+            <textarea id="prompt" rows="7"></textarea><button id="copyPrompt">Copy prompt</button>
+          </details>
+          <details><summary>Offline & backups</summary>
+            <p>Open the Home Screen app online first. Wait for Offline ready, then try reopening in aeroplane mode. Data stays in this browser. Export regularly and before clearing storage or switching devices. Only restore trusted backups in Settings.</p>
+            <button id="backupNow">Export backup</button>
+          </details>
+        </dialog>
         <dialog id="bulk" aria-labelledby="bulkTitle">
             <button id="planClose" aria-label="Close">✕</button>
             <h2 id="bulkTitle">Paste workout</h2>
+            <div id="drawTools" hidden><p id="drawInfo"></p><button id="redraw">🎲 Shuffle exercises</button></div>
             <label>New program name<input id="planTitle" placeholder="My strength plan" maxlength="90"></label>
             <label>One exercise per line<textarea id="planText" rows="7" maxlength="25000" spellcheck="false" placeholder="Day 1: Push
 Bench press 3 x 8–10 40kg rest 90s
 Shoulder press 3 sets of 10
 Day 2: Legs
 Squat 4 x 6 60kg"></textarea></label>
-            <small>Use day headings or # for a custom day. Include sets and reps. Rest defaults to 90 seconds. Remove extra instructions. Processed on this device.</small>
+            <small>Use day headings or # for a custom day. Try Warm-up: Squat 2x8, A1. Row 3x10, A2. Curl 3x10, Drop set: Curl 1x8 or Plank 3x30s. Use one line each. Rest defaults to 90 seconds. Remove extra instructions. Processed on this device.</small>
             <div role="status" id="planStatus"></div>
             <strong id="planSummary"></strong>
             <div id="planList"></div>
@@ -2053,7 +2137,7 @@ Squat 4 x 6 60kg"></textarea></label>
             function save() {
                 const undo = [];
                 try {
-                    const values = {v:DB_VER,w:W,r:R,h:H,s:{w:aw,d:ad,lcd:lastCompletedDay},n:voiceEnabled,rec:recovLog,prs:PRs};
+                    const values = {v:DB_VER,w:W,r:R,h:H,s:{w:aw,d:ad,lcd:lastCompletedDay},n:voiceEnabled,rec:recovLog,prs:PRs,plus};
                     for (const [suffix,value] of Object.entries(values)) {
                         const key = 'gl_anime3_' + suffix;
                         const previous = localStorage.getItem(key);
@@ -2285,196 +2369,42 @@ Squat 4 x 6 60kg"></textarea></label>
 
             function getRecovScore() { let rd = getRecovData(); if (!rd) return null; return rd.score; }
 
-            function getMuscleMap() {
-                // ── CROSS-DAY MUSCLE RECOVERY MAP ────────────────────────────────────────
-                // Muscle fatigue is tracked by WHAT MUSCLES WERE TRAINED, not which specific
-                // day variant (A/B) was used. Push A and Push B both train chest/shoulders/triceps.
-                // So after Push B, switching to Push A must still show those muscles as fatigued.
-                let m = { chest:'green', shoulders:'green', triceps:'green', biceps:'green',
-                           forearms:'green', abs:'green', back:'green', traps:'green',
-                           glutes:'green', quads:'green', hamstrings:'green', calves:'green' };
-
-                let recovHours = { chest:52, shoulders:48, triceps:44, biceps:40, forearms:32,
-                                   back:60, traps:48, abs:36, glutes:60, quads:72, hamstrings:72, calves:48 };
-
-                let now = Date.now();
-
-                // Scan ALL sessions in the last 7 days regardless of which workout/day variant
-                H.forEach(sess => {
-                    if (!sess || !sess.date) return;
-                    let hrsAgo = (now - new Date(sess.date).getTime()) / 3600000;
-                    if (isNaN(hrsAgo) || hrsAgo > 168) return;
-
-                    // ── Determine which muscles this session trained ───────────────────────
-                    // Method: use the DAY NAME pattern to identify muscle group.
-                    // A/B variants don't matter — "Push A" and "Push B" both = push muscles.
-                    let trained = new Set();
-                    let dname = (sess.d || '').toLowerCase();
-
-                    // PPL group detection from day name
-                    let grp = grpOf(dname); // returns 'push','pull','legs','other'
-                    if (grp === 'push') { trained.add('chest'); trained.add('shoulders'); trained.add('triceps'); }
-                    else if (grp === 'pull') { trained.add('back'); trained.add('traps'); trained.add('biceps'); trained.add('forearms'); }
-                    else if (grp === 'legs') { trained.add('quads'); trained.add('hamstrings'); trained.add('glutes'); trained.add('calves'); }
-
-                    // Extra muscles from explicit exercise names (strict patterns only)
-                    let isPullDay = grp === 'pull';
-                    let isLegDay  = grp === 'legs';
-                    (sess.ex || []).forEach(ex => {
-                        let nm = (ex.name||'').toLowerCase();
-                        if (/lateral raise|face pull|overhead press|ohp/.test(nm)) trained.add('shoulders');
-                        if (/shrug/.test(nm)) trained.add('traps');
-                        if (/crunch|plank|sit.up|leg raise|ab /.test(nm)) trained.add('abs');
-                        if (/wrist curl|reverse curl/.test(nm)) trained.add('forearms');
-                        if (!isPullDay && grp !== 'push') {
-                            if (/squat|leg press|lunge|hack squat/.test(nm)) { trained.add('quads'); trained.add('glutes'); }
-                            if (/leg curl|hamstring curl|nordic/.test(nm)) trained.add('hamstrings');
-                            if (/rdl|romanian|stiff.leg/.test(nm)) { trained.add('hamstrings'); trained.add('glutes'); }
-                            if (/calf raise/.test(nm)) trained.add('calves');
+            const hours={chest:52,shoulders:48,triceps:44,biceps:40,forearms:32,abs:36,back:60,traps:48,glutes:60,quads:72,hamstrings:72,calves:48};
+            function targets(name){
+                const groups=[];
+                for(const [pattern,muscles] of [
+                    [/bench|chest|push[ -]?up|pec deck|flye?|dip/i,'chest triceps'],
+                    [/shoulder|overhead|landmine press|lateral raise|military|pike push|ohp/i,'shoulders'],
+                    [/tricep|pushdown|skull/i,'triceps'],[/row|pull[ -]?up|chin[ -]?up|pull[ -]?down|pulldown/i,'back biceps'],
+                    [/curl(?!.*leg)/i,'biceps'],[/wrist|carry|farmer/i,'forearms'],[/shrug|face pull/i,'traps'],
+                    [/squat|leg press|lunge|step[ -]?up|split squat/i,'quads glutes'],[/leg extension/i,'quads'],
+                    [/deadlift|rdl|good morning|pull-through/i,'hamstrings glutes back'],[/leg curl|hamstring/i,'hamstrings'],
+                    [/bridge|hip thrust|kickback/i,'glutes'],[/calf|calves/i,'calves'],[/plank|crunch|pallof|sit[ -]?up|dead bug|leg raise|ab wheel/i,'abs']
+                ]) if(pattern.test(name))groups.push(...muscles.split(' '));
+                return [...new Set(groups.filter(g=>g!=='biceps'||!/leg curl|hamstring/i.test(name)))];
+            }
+            function recovery(){
+                const stats=Object.fromEntries(Object.keys(hours).map(m=>[m,{left:0,sets:0}]));
+                for(const session of H){
+                    const age=Math.max(0,(Date.now()-Date.parse(session.finished||session.date))/3600000);
+                    if(!(age<168))continue;
+                    for(const ex of session.ex||[]){
+                        const n=ex.reps.filter(r=>+r>0).length;
+                        if(!n || ex.kind==='Warm-up')continue;
+                        for(const m of targets(ex.name)){
+                            stats[m].sets+=n;
+                            stats[m].left=Math.max(stats[m].left,Math.ceil(hours[m]-age));
                         }
-                    });
-
-                    if (trained.size === 0) return; // unknown day type — skip
-
-                    // ── Session severity: measure directly from reps logged ───────────────
-                    // This avoids calling calcFatigue(sess.w, sess.d) which only looks at
-                    // sessions of that EXACT day variant — causing Push A to look fresh after Push B.
-                    // Instead we count how many sets were actually completed with reps logged.
-                    let totalSets = 0, filledSets = 0, totalReps = 0;
-                    (sess.ex || []).forEach(ex => {
-                        let sets = ex.sets || 3;
-                        totalSets += sets;
-                        (ex.reps || []).forEach(r => {
-                            if (r && r !== '' && !isNaN(+r) && +r > 0) {
-                                filledSets++;
-                                totalReps += +r;
-                            }
-                        });
-                    });
-                    // Completion ratio: how much of the session was actually done
-                    let completionRatio = totalSets > 0 ? filledSets / totalSets : 0;
-                    // Session volume proxy: if exercises configured but no reps logged at all,
-                    // still count as a session if it was saved (treat as ~70% completion)
-                    if (filledSets === 0 && totalSets > 0 && (sess.ex||[]).length > 0) completionRatio = 0.7;
-                    // baseMag: 0 = no session, 1 = full heavy session
-                    let baseMag = Math.min(1, completionRatio * 0.85 + (totalSets >= 15 ? 0.15 : totalSets / 100));
-
-                    trained.forEach(muscle => {
-                        let halfLife = recovHours[muscle] || 48;
-                        // Exponential decay: 50% recovered at halfLife hours
-                        let remainPct = Math.exp(-0.693 * hrsAgo / halfLife);
-                        let fatigueMag = baseMag * remainPct;
-
-                        let cur = m[muscle];
-                        if      (fatigueMag > 0.60 && cur !== 'red')  m[muscle] = 'red';
-                        else if (fatigueMag > 0.25 && cur === 'green') m[muscle] = 'yellow';
-                    });
-                });
-
-                // ── Override with recovery slider data ────────────────────────────────────
-                let rd = getRecovData();
-                if (rd) {
-                    let _ov = (s, mu) => { if(s>=7) m[mu]='red'; else if(s>=5&&m[mu]==='green') m[mu]='yellow'; };
-                    _ov(rd.chestSoreness,    'chest');
-                    _ov(rd.shoulderSoreness, 'shoulders');
-                    _ov(rd.backSoreness,     'back');
-                    _ov(rd.backSoreness,     'traps');
-                    _ov(rd.armSoreness,      'biceps');
-                    _ov(rd.armSoreness,      'triceps');
-                    _ov(rd.armSoreness,      'forearms');
-                    _ov(rd.legSoreness,      'quads');
-                    _ov(rd.legSoreness,      'hamstrings');
-                    _ov(rd.legSoreness,      'glutes');
-                    _ov(rd.legSoreness,      'calves');
-                    _ov(rd.absSoreness||1,   'abs');
-                    _ov(rd.forearmSoreness||1,'forearms');
-                }
-
-                // ── Ensure today's just-trained muscles show at least yellow ─────────────
-                let todayDoneF = calcFatigue(aw, ad);
-                if (todayDoneF.hasDoneToday) {
-                    let todayGrp = grpOf(ad);
-                    let todayMuscles = todayGrp==='push' ? ['chest','shoulders','triceps']
-                                     : todayGrp==='pull' ? ['back','traps','biceps','forearms']
-                                     : todayGrp==='legs' ? ['quads','hamstrings','glutes','calves'] : [];
-                    todayMuscles.forEach(mu => { if (m[mu]==='green') m[mu]='yellow'; });
-                }
-                return m;
-            }
-
-            function mColor(col) { return col === 'green' ? '#39ff14' : col === 'yellow' ? '#ffb347' : '#ff1744'; }
-
-            function getRecoveryPct(muscle) {
-                // Real recovery % using exponential decay — A/B variant agnostic.
-                // Push A and Push B both train chest, so both count toward chest fatigue.
-                let recovHours = { chest:52, shoulders:48, triceps:44, biceps:40, forearms:32,
-                                   back:60, traps:48, abs:36, glutes:60, quads:72, hamstrings:72, calves:48 };
-                let halfLife = recovHours[muscle] || 48;
-                let now = Date.now();
-                let maxFatigue = 0;
-
-                // Map muscles to day groups
-                let muscleToGrp = {
-                    chest:'push', shoulders:'push', triceps:'push',
-                    back:'pull', traps:'pull', biceps:'pull', forearms:'pull',
-                    quads:'legs', hamstrings:'legs', glutes:'legs', calves:'legs',
-                    abs:'other'
-                };
-                let targetGrp = muscleToGrp[muscle] || 'other';
-
-                H.forEach(sess => {
-                    if (!sess || !sess.date) return;
-                    let hrsAgo = (now - new Date(sess.date).getTime()) / 3600000;
-                    if (isNaN(hrsAgo) || hrsAgo > 168) return;
-
-                    // Check if this session trained this muscle — using grpOf (A/B agnostic)
-                    let sessGrp = grpOf((sess.d||'').toLowerCase());
-                    let trained = sessGrp === targetGrp;
-
-                    // Also check explicit exercise names for edge cases
-                    if (!trained) {
-                        (sess.ex||[]).forEach(ex => {
-                            let en = (ex.name||'').toLowerCase();
-                            if (muscle==='chest'    && /bench|chest press|fly/.test(en)) trained=true;
-                            if (muscle==='back'     && /row|lat pulldown|pull.?up/.test(en)) trained=true;
-                            if (muscle==='shoulders'&& /lateral raise|overhead press|ohp/.test(en)) trained=true;
-                            if (muscle==='biceps'   && /bicep curl|hammer curl|preacher/.test(en)) trained=true;
-                            if (muscle==='triceps'  && /tricep|pushdown|skull/.test(en)) trained=true;
-                            if (muscle==='quads'    && /squat|leg press|lunge/.test(en)) trained=true;
-                            if (muscle==='hamstrings'&&/leg curl|hamstring curl|rdl|romanian/.test(en)) trained=true;
-                            if (muscle==='glutes'   && /hip thrust|glute bridge/.test(en)) trained=true;
-                            if (muscle==='calves'   && /calf raise/.test(en)) trained=true;
-                            if (muscle==='abs'      && /crunch|plank|sit.up/.test(en)) trained=true;
-                        });
                     }
-                    if (!trained) return;
-
-                    // Session severity from completion ratio (not calcFatigue — avoids A/B blindness)
-                    let totalSets=0, filledSets=0;
-                    (sess.ex||[]).forEach(ex => {
-                        totalSets += ex.sets||3;
-                        (ex.reps||[]).forEach(r => { if(r&&r!==''&&!isNaN(+r)&&+r>0) filledSets++; });
-                    });
-                    let completion = totalSets>0 ? filledSets/totalSets : (sess.ex&&sess.ex.length>0 ? 0.7 : 0);
-                    let baseMag = Math.min(1, completion * 0.85 + (totalSets>=15?0.15:totalSets/100));
-
-                    let remain = Math.exp(-0.693 * hrsAgo / halfLife) * baseMag;
-                    if (remain > maxFatigue) maxFatigue = remain;
-                });
-
-                // Factor in recovery slider soreness
-                let rd = getRecovData();
-                if (rd) {
-                    let sliderMap = { chest:'chestSoreness', shoulders:'shoulderSoreness',
-                                      back:'backSoreness', traps:'backSoreness',
-                                      biceps:'armSoreness', triceps:'armSoreness', forearms:'forearmSoreness',
-                                      quads:'legSoreness', hamstrings:'legSoreness',
-                                      glutes:'legSoreness', calves:'legSoreness', abs:'absSoreness' };
-                    let sKey = sliderMap[muscle];
-                    if (sKey && rd[sKey]) maxFatigue = Math.max(maxFatigue, (rd[sKey]-1)/9);
                 }
-                return Math.round(Math.max(5, Math.min(100, (1 - maxFatigue) * 100)));
+                return stats;
             }
+            function getRecoveryPct(m){return hours[m]?Math.round(100*(1-recovery()[m].left/hours[m])):100}
+            function getMuscleMap(){
+                const stats=recovery();
+                return Object.fromEntries(Object.entries(stats).map(([m,s])=>[m,s.left>hours[m]*.6?'red':s.left?'yellow':'green']));
+            }
+            function mColor(col){return col==='green'?'#39ff14':col==='yellow'?'#ffb347':'#ff1744'}
             function getFatigueState() {
                 let f = calcFatigue(aw, ad);
                 if (f.hasDoneToday && f.rec === 'train') return 'done';
@@ -2495,7 +2425,7 @@ Squat 4 x 6 60kg"></textarea></label>
             function ensureAC() { if (!AC) AC = new(window.AudioContext || window.webkitAudioContext)(); if (AC.state ===
                     'suspended') AC.resume(); }
 
-            function beep(freq = 800, dur = 0.3) { try { ensureAC(); let o = AC.createOscillator(),
+            function beep(freq = 800, dur = 0.3) { if (!plus.sound)return; try { ensureAC(); let o = AC.createOscillator(),
                     g = AC.createGain();
                     o.connect(g);
                     g.connect(AC.destination);
@@ -2511,18 +2441,21 @@ Squat 4 x 6 60kg"></textarea></label>
                     u.rate = 0.9;
                     u.pitch = 1.2;
                     u.volume = 0.8;
-                    u.lang = 'en-US'; let voices = window.speechSynthesis.getVoices(); let fem = voices.find(v => v.name
-                        .includes('Female') || v.name.includes('Samantha')); if (fem) u.voice = fem;
+                    u.lang = 'en-US'; let voices = window.speechSynthesis.getVoices().filter(v=>v.localService); if(!voices.length)return; let fem = voices.find(v => v.name
+                        .includes('Female') || v.name.includes('Samantha')) || voices.find(v=>v.lang.startsWith('en')); if(!fem)return; if (fem) u.voice = fem;
                     window.speechSynthesis.speak(u); } }
 
-            function stopTimer() { if (tInt) { clearInterval(tInt);
+            function stopTimer() {
+                if(plus.timer){delete plus.timer; save()}
+                if (tInt) { clearInterval(tInt);
                     tInt = null; }
                 tEnd = null;
                 document.getElementById('tbnr').style.display = 'none'; }
 
-            function startTimer(sec, nm) { stopTimer();
+            function startTimer(sec, nm, work=false) { stopTimer(); let announced;
                 let totalSec = Math.max(1, parseInt(sec) || 60);
                 tEnd = Date.now() + totalSec * 1000;
+                plus.timer={end:tEnd,nm,work};save();
                 document.getElementById('tbnrNm').textContent = '⏳ ' + (nm || 'REST');
                 document.getElementById('tbnr').style.display = 'flex';
                 let cd = document.getElementById('tbnrCd');
@@ -2537,7 +2470,8 @@ Squat 4 x 6 60kg"></textarea></label>
                     if (prog) { let da = (pct * 100).toFixed(1); prog.setAttribute('stroke-dasharray', da + ' 100'); prog.setAttribute('stroke', r<=10?'var(--red)':r<=30?'var(--gold)':'var(--pink)'); }
                     // Progress bar
                     if (bar) { bar.style.width = (pct*100)+'%'; bar.style.background = r<=10?'var(--red)':r<=30?'var(--gold)':'var(--pink)'; }
-                    if (r <= 0) { stopTimer(); beep(600, 0.5); speak('Rest complete.'); if (navigator.vibrate) navigator.vibrate([200,100,200]); }
+                    if(r>0 && r<=3 && announced!==r){announced=r;speak(String(r))}
+                    if (r <= 0) { stopTimer(); beep(600, 0.5); speak(work?'Set complete.':'Rest complete.'); if (navigator.vibrate) navigator.vibrate([200,100,200]); }
                 }
                 tick();
                 tInt = setInterval(tick, 250); }
@@ -2880,7 +2814,8 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         let inp = document.getElementById('r' + i + 's' + s);
                         if (!inp) continue;
                         inp.addEventListener('input', function() {
-                            let v = this.value.trim();
+                            let v = this.value.replace(/[^0-9]/g,"").slice(0,4);
+                            this.value=v; if(v)begin();
                             sRep(aw, ad, i, s, v);
                             updateSets();
                             let ok = inRng(v, ex.rng);
@@ -2900,7 +2835,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         let wNum = parseFloat(wStr.replace(/[^0-9.]/g,''));
                         let wUnit = wStr.replace(/[0-9.\s]/g,'') || 'kg';
                         if (isNaN(wNum)) return;
-                        let newW = Math.max(0, Math.round((wNum + delta) * 10) / 10);
+                        let newW = Math.max(0, Math.round((wNum + Math.sign(delta)*plus.step) * 100) / 100);
                         let newWStr = newW + wUnit;
                         W[aw][ad][exIdx].wt = newWStr;
                         save();
@@ -3185,25 +3120,6 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         'recov-indicator low show'; } } else { ind.classList.remove('show'); } }
 
             function updateAll() {
-                // ── SHOW PENDING WEIGHT REMINDERS ─────────────────────────────────────
-                try {
-                    let _pr = JSON.parse(localStorage.getItem('gl_pendingReminders') || 'null');
-                    if (_pr && _pr.w === aw && _pr.d === ad && !document.getElementById('wtReminderToast')) {
-                        let _msgs = [];
-                        (_pr.increase||[]).forEach(r => _msgs.push('⬆️ <strong>' + r.name + '</strong> — hit top range every set. Try <strong>' + r.suggested + '</strong> today.'));
-                        (_pr.deload||[]).forEach(r => _msgs.push('⬇️ <strong>' + r.name + '</strong> — ' + r.failCount + ' set(s) below min last session. Try <strong>' + r.suggested + '</strong> today.'));
-                        if (_msgs.length) {
-                            let _t = document.createElement('div');
-                            _t.id = 'wtReminderToast';
-                            _t.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(2,6,24,0.97);border:1px solid var(--cyan);border-radius:14px;padding:12px 16px;z-index:500;max-width:88vw;min-width:260px;box-shadow:0 0 24px rgba(0,212,255,0.25);animation:prToastIn 0.35s ease';
-                            _t.innerHTML = '<div style="font-size:.52rem;font-weight:700;color:var(--cyan);margin-bottom:8px">💡 FROM LAST SESSION</div>' +
-                                _msgs.map(m => '<div style="font-size:.48rem;color:var(--text);margin-bottom:5px;line-height:1.5">' + m + '</div>').join('') +
-                                '<button onclick="document.getElementById(\'wtReminderToast\').remove();localStorage.removeItem(\'gl_pendingReminders\')" style="margin-top:8px;font-size:.44rem;background:rgba(0,212,255,0.1);border:1px solid var(--cyan);color:var(--cyan);padding:5px 14px;border-radius:8px;cursor:pointer;font-family:inherit;width:100%">Got it ✓</button>';
-                            document.body.appendChild(_t);
-                            setTimeout(() => { if(_t.parentNode) { _t.remove(); localStorage.removeItem('gl_pendingReminders'); }}, 14000);
-                        }
-                    }
-                } catch(e) {}
                 let area = document.getElementById('exArea');
                 if (!area) return; // DOM not ready yet
                 try {
@@ -3382,8 +3298,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
                             let advice = '', adviceCol = 'yellow';
                             if (atTopRange && !declining) {
-                                let newWt = !isNaN(lastWtNum) ? (lastWtNum + 2.5) + lastWtUnit : '';
-                                advice = '⬆️ INCREASE WEIGHT' + (newWt ? ' → try ' + newWt : '') + ' next session. Consistently hitting top of range.';
+                                advice = esc(recommendation(ex,getSess(aw,ad,1)[0]?.ex.find(x=>x.name===ex.name))||'Review your next session target.');
                                 adviceCol = 'green';
                             } else if (improving && rng && lastReps >= rng.min) {
                                 advice = '📈 Good progress (+' + trend.toFixed(1) + ' reps). Keep current weight until you hit ' + rng.max + ' every set.';
@@ -3450,10 +3365,14 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                                 `<div class="rbox"><label for="r${i}s${s}">Set ${s+1}</label><input type="text" class="rep-input ${cls}" id="r${i}s${s}" value="${esc(val)}" placeholder="--" inputmode="numeric"></div>`; }
                         h += '<div class="card">';
                         h +=
-                            `<div class="card-hd"><span class="card-nm">${esc(ex.name)}</span><span style="display:flex;align-items:center;gap:4px"><span class="badge gld">${ex.sets}&times;${ex.rng||'&mdash;'}</span>${(()=>{ let _ws=ex.wt||'',_wn=parseFloat(_ws.replace(/[^0-9.]/g,'')),_wu=_ws.replace(/[0-9. ]/g,'')||'kg',_hw=!isNaN(_wn)&&_wn>0; return _hw ? '<button class="wt-nudge" data-ex="'+i+'" data-delta="-2.5" style="background:rgba(255,45,120,0.18);border:1px solid rgba(255,45,120,0.4);color:var(--pink);border-radius:6px;padding:1px 5px;font-size:0.48rem;cursor:pointer;font-family:inherit">-2.5</button><span class="badge" id="wtBadge'+i+'" style="min-width:40px;text-align:center">'+_wn+_wu+'</span><button class="wt-nudge" data-ex="'+i+'" data-delta="2.5" style="background:rgba(57,255,20,0.12);border:1px solid rgba(57,255,20,0.3);color:var(--neon-green);border-radius:6px;padding:1px 5px;font-size:0.48rem;cursor:pointer;font-family:inherit">+2.5</button>' : '<span class="badge">'+(esc(_ws)||'—')+'</span>'; })()}</span></div>`;
-                        const prev = getSess(aw,ad,1)[0]?.ex?.find(e => e.name === ex.name);
-                        if (prev?.reps?.some(Boolean)) h += '<div class="previous">Last session · '+esc(prev.wt)+' · '+esc(prev.reps.map(r=>r||'–').join(' / '))+' reps</div>';
+                            `<div class="card-hd"><span class="card-nm">${esc(ex.name)}</span><span style="display:flex;align-items:center;gap:4px"><span class="badge gld">${ex.sets}&times;${esc(ex.rng)||'&mdash;'}${ex.timed?'s':''}</span>${(()=>{ let _ws=ex.wt||'',_wn=parseFloat(_ws.replace(/[^0-9.]/g,'')),_wu=_ws.replace(/[0-9. ]/g,'')||'kg',_hw=!isNaN(_wn)&&_wn>0; return _hw ? '<button class="wt-nudge" data-ex="'+i+'" data-delta="-2.5" style="background:rgba(255,45,120,0.18);border:1px solid rgba(255,45,120,0.4);color:var(--pink);border-radius:6px;padding:1px 5px;font-size:0.48rem;cursor:pointer;font-family:inherit">-'+plus.step+'</button><span class="badge" id="wtBadge'+i+'" style="min-width:40px;text-align:center">'+_wn+_wu+'</span><button class="wt-nudge" data-ex="'+i+'" data-delta="2.5" style="background:rgba(57,255,20,0.12);border:1px solid rgba(57,255,20,0.3);color:var(--neon-green);border-radius:6px;padding:1px 5px;font-size:0.48rem;cursor:pointer;font-family:inherit">+'+plus.step+'</button>' : '<span class="badge">'+(esc(_ws)||'—')+'</span>'; })()}</span></div>`;
+                        const prev = getSess(aw,ad,1)[0]?.ex?.find(e => e.name === ex.name && (e.kind||'')===(ex.kind||''));
+                        if (prev?.reps?.some(Boolean)) h += '<div class="previous">Last session · '+esc(prev.wt)+' · '+esc(prev.reps.map(r=>r||'–').join(' / '))+ (prev.timed?' seconds':' reps')+'</div>';
+                        const guidance=recommendation(ex,prev);
+                        h+='<div class="hint">'+esc([ex.kind,targets(ex.name).join(' · '),guidance].filter(Boolean).join(' · '))+'</div>';
                         h += `<div class="rgrid">${rh}</div>`;
+                        if(ex.timed)h+=`<button class="timed" id="hold${i}">Start ${parseInt(ex.rng)}s</button>`;
+                        h+=`<button class="logSet" id="log${i}">✓ Log ${parseInt(ex.rng)||1} ${ex.timed?'sec':'reps'}</button><button class="timed" data-load="${i}">Load</button>`+demo(ex.name);
                         h +=
                             `<div class="trow"><span>⏱ ${String(Math.floor(ex.rest/60)).padStart(2,'0')}:${String(ex.rest%60).padStart(2,'0')}</span><button class="rest-btn" id="rb${i}">▶ Start Rest</button></div></div>`; });
                 }
@@ -3462,6 +3381,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 updateMuscleBtns();
                 bindModeTabs();
                 bindExerciseInputs(exs);
+                logControls(exs);
                 updateSets();
                 } catch(err) {
                     console.error('updateAll error:', err);
@@ -3488,7 +3408,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     // Snapshot actual weight from badge if user nudged it this session
                     let badgeEl = document.getElementById('wtBadge' + i);
                     let actualWt = (badgeEl ? badgeEl.textContent : null) || ex.wt || '';
-                    let e2 = { name: ex.name, wt: actualWt, sets: ex.sets, rng: ex.rng || '', reps: [] };
+                    let e2 = { timed:!!ex.timed,kind:ex.kind,name: ex.name, wt: actualWt, sets: ex.sets, rng: ex.rng || '', reps: [] };
                     for (let s = 0; s < ex.sets; s++) e2.reps.push(gRep(aw, ad, i, s));
                     rec.ex.push(e2);
 
@@ -3496,7 +3416,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     let wtNum = parseFloat(actualWt.replace(/[^0-9.]/g, ''));
                     let wtUnit = actualWt.replace(/[0-9.\s]/g, '') || 'kg';
                     let repsArr = e2.reps.filter(r => r && !isNaN(+r)).map(Number);
-                    if (repsArr.length && !isNaN(wtNum) && wtNum > 0) {
+                    if (!ex.timed && ex.kind!=='Warm-up' && repsArr.length && !isNaN(wtNum) && wtNum > 0) {
                         let bestReps = Math.max(...repsArr);
                         let e1rm = Math.round(wtNum * (1 + bestReps / 30) * 10) / 10;
                         let prKey = aw + '|' + ad + '|' + i;
@@ -3509,41 +3429,20 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     }
                 });
 
+                rec.finished=new Date().toISOString();
+                rec.duration=duration();rec.volume=volume(rec.ex);
+                const savedDraft=draft();
+                delete plus.drafts[JSON.stringify([aw,ad])];
                 H.unshift(rec);
 
                 let pfx = aw + '|' + ad + '|';
                 Object.keys(R).forEach(k => { if (k.indexOf(pfx) === 0) delete R[k]; });
                 lastCompletedDay = ad;
-                if (!save()) { H.shift(); [PRs,R,lastCompletedDay] = old; return; }
+                if (!save()) { plus.drafts[JSON.stringify([aw,ad])]=savedDraft; H.shift(); [PRs,R,lastCompletedDay] = old; return; }
                 document.getElementById('notesBox').style.display = 'none';
                 document.getElementById('notesTxt').value = '';
 
                 // ── PR TOAST ────────────────────────────────────────────────────────────
-                // ── CHECK FOR WEIGHT INCREASE / DELOAD REMINDERS ─────────────────────────
-                let increaseReminders = [], deloadReminders = [];
-                exs.forEach((ex, i) => {
-                    let rng = pRng(ex.rng || '');
-                    let exRec = rec.ex[i];
-                    let repsArr2 = (exRec.reps||[]).filter(r => r && !isNaN(+r) && +r > 0).map(Number);
-                    if (!repsArr2.length || !rng) return;
-                    let wn = parseFloat((exRec.wt||'').replace(/[^0-9.]/g,''));
-                    let wu = (exRec.wt||'').replace(/[0-9. ]/g,'') || 'kg';
-                    // All sets at or above max → increase next session
-                    if (repsArr2.length === ex.sets && repsArr2.every(r => r >= rng.max)) {
-                        increaseReminders.push({ name: ex.name, current: exRec.wt, suggested: !isNaN(wn)?((wn+2.5).toFixed(1)+wu):'+2.5' });
-                    }
-                    // Any set below min → deload reminder
-                    let failCount = repsArr2.filter(r => r < rng.min).length;
-                    if (failCount > 0) {
-                        deloadReminders.push({ name: ex.name, failCount, current: exRec.wt, suggested: !isNaN(wn)?((Math.max(0,wn-5)).toFixed(1)+wu):'-5' });
-                    }
-                });
-
-                // Store reminders for next session open
-                if (increaseReminders.length || deloadReminders.length) {
-                    localStorage.setItem('gl_pendingReminders', JSON.stringify({ w:aw, d:ad, increase:increaseReminders, deload:deloadReminders }));
-                }
-
                 if (newPRs.length) {
                     beep(900, 0.5); setTimeout(() => beep(1100, 0.4), 180); setTimeout(() => beep(1400, 0.35), 360);
                     speak('Personal record! ' + newPRs.map(p => p.name).join(' and ') + '!');
@@ -3732,52 +3631,8 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 exd.forEach((ex, i) => { let pts = (function(w2, d2, ei) { let p2 = [],
                             s2 = getSess(w2, d2, 20); for (let j = s2.length - 1; j >= 0; j--) { if (!s2[j].ex ||
                                 !s2[j].ex[ei]) continue; let a2 = avg(s2[j].ex[ei].reps || []); if (a2 !== null) p2
-                                .push({ avg: a2, reps: s2[j].ex[ei].reps || [] }); } return p2; })(w, d, i); let adv = (function(pts2, cfg) {
-                        if (!pts2 || pts2.length < 2) return { type:'hold', icon:'📋', title:'Need more data', body:'Complete 2+ sessions to get advice.' };
-                        let rng2   = pRng(cfg.rng || '');
-                        let last2  = pts2[pts2.length - 1];
-                        let prev2  = pts2[pts2.length - 2];
-                        let trend2 = +(last2.avg - prev2.avg).toFixed(1);
-                        let lr2    = (last2.reps || []).filter(r2 => r2 && !isNaN(+r2)).map(Number);
-
-                        if (!lr2.length) return { type:'hold', icon:'📋', title:'No reps logged', body:'Log your reps to get weight advice.' };
-
-                        // ── INCREASE WEIGHT: ALL sets at or above top of range ──────────────
-                        if (rng2 && lr2.every(r2 => r2 >= rng2.max)) {
-                            return { type:'up', icon:'⬆️', title:'📣 Increase Weight Next Session!',
-                                body:'You hit the top of your rep range (' + rng2.max + ') on every set. Add weight next session.' };
-                        }
-                        // ── DELOAD: ANY set below the minimum rep target ────────────────────
-                        let failedSets = rng2 ? lr2.filter(r2 => r2 < rng2.min) : [];
-                        if (rng2 && failedSets.length > 0 && trend2 < 0) {
-                            return { type:'down', icon:'⬇️', title:'Reduce Weight',
-                                body: failedSets.length + ' set(s) below minimum (' + rng2.min + ' reps). Drop weight 5–10% next session.' };
-                        }
-                        if (rng2 && failedSets.length >= 2) {
-                            return { type:'down', icon:'⬇️', title:'Reduce Weight',
-                                body:'Multiple sets below target range. Reduce weight 5–10% and rebuild.' };
-                        }
-                        // ── PROGRESS: reps improving, within range ──────────────────────────
-                        if (trend2 > 0.5 && (!rng2 || lr2.some(r2 => r2 >= rng2.min))) {
-                            let target = rng2 ? ' until you hit ' + rng2.max + ' every set' : '';
-                            return { type:'up', icon:'📈', title:'Good Progress!',
-                                body:'Reps up +' + trend2 + ' avg. Keep current weight' + target + '.' };
-                        }
-                        // ── DECLINE ─────────────────────────────────────────────────────────
-                        if (trend2 < -0.5) {
-                            return { type:'hold', icon:'⚠️', title:'Reps Declining',
-                                body:'Down ' + Math.abs(trend2) + ' reps avg. Check sleep, recovery, and form before reducing weight.' };
-                        }
-                        // ── STABLE ──────────────────────────────────────────────────────────
-                        return { type:'hold', icon:'🔒', title:'Maintain Load',
-                            body:'Performance stable. Add 1 rep per set as a target' + (rng2?' — aim for ' + rng2.max + ' before increasing weight':'') + '.' };
-                    })(pts, ex);
-                    // Augment with explicit weight number if increase is warranted
-                    if (adv.type === 'up' && ex.wt) {
-                        let _wn2 = parseFloat((ex.wt||'').replace(/[^0-9.]/g,''));
-                        let _wu2 = (ex.wt||'').replace(/[0-9. ]/g,'') || 'kg';
-                        if (!isNaN(_wn2) && _wn2 > 0) adv.body += ' Try ' + (_wn2 + 2.5).toFixed(1) + _wu2 + ' next session.';
-                    }
+                                .push({ avg: a2, reps: s2[j].ex[ei].reps || [] }); } return p2; })(w, d, i); const suggestion=recommendation(ex,getSess(w,d,1)[0]?.ex.find(x=>x.name===ex.name));
+                    const adv={type:'hold',icon:'📋',title:'Next session',body:esc(suggestion||'Review your last session and adjust for comfort.')};
                     // ── BUILD SPARKLINE + WEIGHT HISTORY + 1RM ────────────────────────────────
                     h += '<div class="ex-block">';
                     // Header: name + range + current PR badge
@@ -3821,12 +3676,12 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
                         // Estimated 1RM from last session
                         let lastSess = getSess(w, d, 1);
-                        if (lastSess.length && lastSess[0].ex && lastSess[0].ex[i]) {
+                        if (lastSess.length && lastSess[0].ex && lastSess[0].ex[i]?.name===ex.name) {
                             let le = lastSess[0].ex[i];
                             let lwt = parseFloat((le.wt||'').replace(/[^0-9.]/g,''));
                             let lunit = (le.wt||'').replace(/[0-9.\s]/g,'') || 'kg';
                             let lreps = le.reps ? le.reps.filter(r=>r&&!isNaN(+r)).map(Number) : [];
-                            if (lreps.length && !isNaN(lwt) && lwt > 0) {
+                            if (!le.timed && le.kind!=="Warm-up" && lreps.length && !isNaN(lwt) && lwt > 0) {
                                 let bestR = Math.max(...lreps);
                                 let e1rm = Math.round(lwt * (1 + bestR/30) * 10) / 10;
                                 h += '<div style="font-size:.4rem;color:var(--cyan);margin-bottom:3px">Est. 1RM: <strong>' + e1rm + lunit + '</strong> (Epley)</div>';
@@ -3913,7 +3768,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     renderDC();
                     renderED(); }); let sb = document.getElementById('btnSaveEx'); if (sb) sb.addEventListener('click',
                     function() { let ne = [];
-                        exs.forEach((ex, i) => { ne.push({ name: (document.getElementById('en' + i) || { value: ex
+                        exs.forEach((ex, i) => { ne.push({ ...ex, name: (document.getElementById('en' + i) || { value: ex
                                     .name }).value.trim() || ex.name, sets: Math.max(1, parseInt((document
                                     .getElementById('es' + i) || { value: 3 }).value) || 3), rng: ((document
                                     .getElementById('er' + i) || { value: '' }).value || '').trim(), wt: ((
@@ -4067,7 +3922,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     let repsArr = repsRaw ? repsRaw.split(/[,\s]+/).map(r => r.trim()).filter(r => r) : [];
                     // Pad to expected set count with blanks
                     while (repsArr.length < ex.sets) repsArr.push('');
-                    rec.ex.push({ name: ex.name, wt, sets: ex.sets, rng: ex.rng||'', reps: repsArr.slice(0, ex.sets) });
+                    rec.ex.push({ timed:!!ex.timed,kind:ex.kind,name: ex.name, wt, sets: ex.sets, rng: ex.rng||'', reps: repsArr.slice(0, ex.sets) });
                 });
 
                 // Check for duplicate session on same date+day
@@ -4173,7 +4028,8 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
 
             function exportData() {
-                let data = { W, H, R, aw, ad, lastCompletedDay, voiceEnabled, recovLog, PRs, exportDate: new Date().toISOString(), version: DB_VER };
+                plus.backup=Date.now(); save();
+                let data = { plus,W, H, R, aw, ad, lastCompletedDay, voiceEnabled, recovLog, PRs, exportDate: new Date().toISOString(), version: DB_VER };
                 let blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                 let a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
@@ -4200,7 +4056,9 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                             ![data.R,data.recovLog,data.PRs].every(x => x === undefined || record(x)))
                             throw new Error('Unexpected workout format');
                         if (!confirm('Replace current workouts, drafts and history with this backup of '+data.H.length+' sessions?')) return;
-                        const old = [W,H,R,recovLog,PRs,aw,ad,lastCompletedDay,voiceEnabled];
+                        const old = [W,H,R,recovLog,PRs,aw,ad,lastCompletedDay,voiceEnabled,plus];
+                        plus=Object.assign(defaults(),data.plus||{});
+                        if (!record(plus.drafts)||!record(plus.body)) {plus=old.at(-1);throw Error("Invalid session data")}
                         W = data.W; H = data.H; R = data.R || {};
                         recovLog = data.recovLog || {}; PRs = data.PRs || {};
                         aw = Object.hasOwn(W,data.aw) ? data.aw : Object.keys(W)[0];
@@ -4208,11 +4066,11 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         lastCompletedDay = data.lastCompletedDay || null;
                         voiceEnabled = data.voiceEnabled ?? voiceEnabled;
                         if (!save()) {
-                            [W,H,R,recovLog,PRs,aw,ad,lastCompletedDay,voiceEnabled] = old;
+                            [W,H,R,recovLog,PRs,aw,ad,lastCompletedDay,voiceEnabled,plus] = old;
                             return;
                         }
                         ew = aw; ed = ad;
-                        renderWNav(); renderDNav(); updateAll();
+                        mode(); renderWNav(); renderDNav(); updateAll();
                         let st = document.getElementById('importStatus');
                         if (st) { st.textContent = '✅ Restored ' + H.length + ' sessions'; setTimeout(()=>{ if(st) st.textContent=''; }, 4000); }
                         beep(600, 0.3); setTimeout(()=>beep(800,0.25),150);
@@ -4243,6 +4101,11 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         if (/^\d+$/.test(cols[1]) && cols[2]) cols.splice(1,2,cols[1]+'x'+cols[2]);
                         line = cols.join(' ');
                     }
+                    let kind='';
+                    line=line.replace(/^(warm[ -]?up|drop[ -]?set|superset(?: [A-Z0-9])?|[A-Z]\d)[.:) -]+/i,(_,tag)=>{
+                        kind=/^warm/i.test(tag)?'Warm-up':/^drop/i.test(tag)?'Drop set':tag;
+                        return '';
+                    });
                     const match = line.match(/^(.*?)\s*[-–—:(,]*\s*(\d{1,2})\s*(?:sets?\s*(?:(?:of|x|×|[-:,])\s*)?|[x×]\s*)(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?\s*(?:reps?\b)?(.*)$/i);
                     if (!match) {
                         if (!/^(?:#|day\s*\d+|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|(?:push|pull|legs|upper|lower|full body)(?: [AB])?$)/i.test(line) && !line.endsWith(':')) return fail();
@@ -4253,14 +4116,18 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     }
                     let [,name,sets,min,max,tail] = match;
                     name = cleanName(name.replace(/[-–—:(, ]+$/,''));
-                    let wt = '', rest = 90;
+                    let wt = '', rest = 90, timed=false;
+                    tail=tail.replace(/^\s*(seconds?|secs?|s|minutes?|mins?|m)\b/i,(_,unit)=>{
+                        timed=true;if(/^m/i.test(unit))min=String(+min*60);return '';
+                    });
+                    if(timed&&(max||+min>3600))return fail();
                     tail = tail.replace(/(?:@|at\s+)?\s*(\d+(?:\.\d+)?)\s*(kg|lbs?)\b/i, (_,n,u) => { wt=n+u.toLowerCase(); return ''; })
                         .replace(/(?:rest\s*:?\s*)?(\d+(?:\.\d+)?)\s*(s|secs?|seconds?|m|mins?|minutes?)\b(?:\s*rest)?/i, (_,n,u) => {
                             rest=Math.round(+n*(/^m/i.test(u)?60:1)); return '';
                         });
                     if (!validName(name) || !+sets || +sets>20 || !+min || (max && +max<+min) ||
                         rest>3600 || /[^\s,():–—-]/.test(tail) || count>=150) return fail();
-                    (days[day] ||= []).push({name,sets:+sets,rng:max ? min+'–'+max : min,wt,rest});
+                    (days[day] ||= []).push({kind,timed,line:i,name,sets:+sets,rng:max ? min+'–'+max : min,wt,rest});
                     count++;
                 });
                 return {days,count,errors};
@@ -4275,12 +4142,19 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 byId('planStatus').textContent = [issue,...errors].join('\n');
                 byId('planSummary').textContent = count + ' exercises · ' + Object.keys(days).length + ' days';
                 byId('planList').innerHTML = Object.entries(days).map(([d,exs]) =>
-                    '<h3>'+esc(d)+'</h3>'+exs.map(ex => '<p>'+esc(ex.name)+'<br><small>'+ex.sets+' × '+ex.rng+' reps · '+(ex.wt || 'No weight')+' · '+ex.rest+'s rest</small></p>').join('')).join('');
+                    '<h3>'+esc(d)+'</h3>'+exs.map(ex => '<p><button class="change" data-line="'+ex.line+'">Edit</button>'+esc(ex.name)+' · '+esc(ex.kind||targets(ex.name).join(', '))+'<br><small>'+ex.sets+' × '+ex.rng+(ex.timed?' sec · ':' reps · ')+(ex.wt || 'No weight')+' · '+ex.rest+'s rest</small></p>').join('')).join('');
                 return issue ? null : {title,days};
             }
-            byId('openBulk').onclick = () => { previewPlan(); bulk.showModal(); };
+            byId('openBulk').onclick = () => { byId('drawTools').hidden=true; byId('bulkTitle').textContent='Paste workout';previewPlan(); bulk.showModal();bulk.scrollTop=0; };
             byId('planClose').onclick = () => bulk.close();
             bulk.oninput = previewPlan;
+            byId('planList').onclick=e=>{
+                if(!e.target.matches('.change'))return;
+                const box=byId('planText'),lines=box.value.split('\n'),idx=+e.target.dataset.line;
+                const start=lines.slice(0,idx).reduce((n,line)=>n+line.length+1,0);
+                box.focus();box.setSelectionRange(start,start+lines[idx].length);
+                box.scrollIntoView({block:'center'});
+            };
             byId('planSave').onclick = () => {
                 const plan = previewPlan();
                 if (!plan) return;
@@ -4303,6 +4177,8 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
             };
             function updateSets() {
                 const fields = [...document.querySelectorAll('#exArea .rep-input')];
+                gEx().forEach((ex,i)=>{const b=byId("log"+i);if(b)b.disabled=Array.from({length:ex.sets},(_,s)=>gRep(aw,ad,i,s)).every(Boolean)});
+                metrics();
                 const done = fields.filter(f => f.value.trim()).length;
                 byId('nextSet').textContent = done + '/' + fields.length + ' sets' + (done < fields.length ? ' · Next →' : ' ✓');
                 byId('nextSet').disabled = done === fields.length;
@@ -4312,7 +4188,250 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     field?.scrollIntoView({block:'center'});
                 };
             }
+            const defaults=()=>({drafts:{},body:{},gym:false,step:2.5,effort:'Unknown',ready:'Use recovery estimate',sound:true,auto:true,backup:0});
+            let plus=defaults();
+            try{Object.assign(plus,JSON.parse(localStorage.getItem('gl_anime3_plus')))}catch{}
+            function draft(){return plus.drafts[JSON.stringify([aw,ad])] ||= {}}
+            function begin(){draft().start ||= Date.now()}
+            function duration(){
+                return draft().start?Math.max(0,Math.floor((Date.now()-draft().start)/1000)):0;
+            }
+            function kg(w){
+                const match=String(w).trim().match(/^(\d+(?:\.\d+)?)\s*(kg|lbs?)$/i);
+                return match?+match[1]*(/^lb/i.test(match[2])?.45359237:1):0;
+            }
+            function volume(list){
+                return Math.round(list.reduce((total,e)=>total+(e.timed?0:kg(e.wt)*e.reps.reduce((n,r)=>n+(+r>0?+r:0),0)),0));
+            }
+            function metrics(){
+                const seconds=duration();
+                const total=volume(gEx().map((ex,i)=>({...ex,reps:Array.from({length:ex.sets},(_,s)=>gRep(aw,ad,i,s))})));
+                byId('live').textContent=Math.floor(seconds/60)+'m '+seconds%60+'s · '+total+' kg lifted';
+            }
+            function mode(){
+                document.body.classList.toggle('training',plus.gym);
+                byId('gym').setAttribute('aria-pressed',String(plus.gym));
+                byId('gym').textContent=plus.gym?'Exit gym mode':'Gym mode';
+            }
+            byId('gym').onclick=()=>{plus.gym=!plus.gym;mode();save();byId('exArea').scrollTop=0};
+            byId('notesTxt').oninput=e=>{draft().notes=e.target.value;save()};
+            function demo(name){
+                const type=/squat/i.test(name)?'squat':/bicep curl|^curl|db curl/i.test(name)?'curl':/overhead press|shoulder press/i.test(name)?'press':'';
+                if(!type)return '';
+                const squat=type==='squat',press=type==='press';
+                const a=squat?'105,139 104,100 104,60 104,24':'105,139 105,100 105,60 105,24';
+                const b=squat?'105,139 119,102 81,92 105,60':a;
+                const arms=squat?'104,35 107,60 112,85':press?'105,35 122,65 137,38':'105,35 108,65 114,96';
+                const end=squat?'98,71 129,69 160,67':press?'105,35 105,6 105,-24':'105,35 108,65 129,41';
+                const joint=(x,y,c)=>`<polyline points="${x}" stroke="${c}"><animate attributeName="points" values="${x};${y};${x}" dur="3s" repeatCount="indefinite"/></polyline>`;
+                return `<details><summary style="padding:10px;font:14px system-ui">Movement sketch · ${type}</summary>
+                    <svg width="100%" height="160" viewBox="0 -35 210 190" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9">
+                    <path d="M40 145 H170" stroke="#344169"/>${joint(a,b,'#91fff2')}${joint(arms,end,'#ff709a')}
+                    <circle cx="105" cy="8" r="12" fill="#91fff2"><animate attributeName="cy" values="8;${squat?44:8};8" dur="3s" repeatCount="indefinite"/></circle></svg></details>`;
+            }
+            function recommendation(ex,last){
+                if(!last||last.timed||ex.timed||ex.kind==='Warm-up'||ex.kind==='Drop set'||!kg(last.wt))return '';
+                const min=parseInt(ex.rng),max=pRng(ex.rng)?.max||min;
+                if(!min||!last.reps.some(r=>+r>0))return '';
+                const groups=targets(ex.name),stats=recovery();
+                if(plus.ready==='Feeling tired'||groups.some(m=>stats[m].left))return 'Recovery window · consider resting or reducing load.';
+                if(plus.effort!=='2+ reps left'||!groups.length)return 'Hold load · review effort and readiness in Coach.';
+                if(last.reps.length!==ex.sets||!last.reps.every(r=>+r>=max))return 'Stay at '+last.wt+' until all sets reach '+max+' reps.';
+                const wt=parseFloat(last.wt);
+                if(plus.step>wt*.1)return 'Hold load · available increment exceeds 10%.';
+                return 'If comfortable, try '+Number((wt+plus.step).toFixed(2))+last.wt.replace(/[\d. ]/g,'')+' × '+min+' reps.';
+            }
+            function logControls(exs){
+                document.querySelectorAll('[data-load]').forEach(btn=>btn.onclick=()=>{
+                    const ex=exs[+btn.dataset.load];
+                    const w=prompt('Weight with unit, e.g. 12.5kg or 25lb. Clear for bodyweight.',ex.wt||'');
+                    if(w===null)return;
+                    if(w.trim()&&!kg(w))return alert('Enter a positive load in kg or lb.');
+                    ex.wt=w.trim();save();updateAll();
+                });
+                byId('notesTxt').value=draft().notes||'';
+                exs.forEach((ex,i)=>{
+                    const btn=byId('log'+i);
+                    if(!btn)return;
+                    btn.onclick=()=>{
+                        const empty=Array.from({length:ex.sets},(_,s)=>byId('r'+i+'s'+s)).find(el=>!el.value.trim());
+                        if(!empty)return;
+                        empty.value=parseInt(ex.rng)||1;
+                        empty.dispatchEvent(new Event('input'));
+                        const tag=ex.kind?.match(/^(?:superset )?([a-z])\d$/i);
+                        const next=exs[i+1]?.kind||'';
+                        const paired=tag && next.toLowerCase().startsWith(tag[1].toLowerCase()) && next.length===2;
+                        if(plus.auto&&ex.rest&&!paired)startTimer(ex.rest,ex.name);
+                    };
+                    if(ex.timed)byId('hold'+i).onclick=()=>{begin();save();startTimer(parseInt(ex.rng),ex.name,true)};
+                });
+                metrics();
+            }
+            function offline(){
+                const label=byId('offlineState');
+                const check=()=>navigator.serviceWorker.controller?.postMessage('check');
+                if(!navigator.serviceWorker){label.textContent='Offline needs HTTPS';return}
+                navigator.serviceWorker.onmessage=e=>{
+                    if(typeof e.data?.offlineReady==='boolean')label.textContent=e.data.offlineReady?
+                        (navigator.onLine?'✓ Offline ready':'✓ Offline mode'):'Reconnect to prepare offline';
+                };
+                navigator.serviceWorker.oncontrollerchange=check;
+                window.addEventListener('online',check);window.addEventListener('offline',check);
+                navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+                    const watch=()=>reg.installing?.addEventListener('statechange',e=>{
+                        if(e.target.state==='redundant'&&!navigator.serviceWorker.controller)label.textContent='Offline setup failed · reload online';
+                    });
+                    watch();reg.onupdatefound=watch;
+                    navigator.serviceWorker.ready.then(check);
+                }).catch(()=>{label.textContent='Offline unavailable · reload online';check()});
+                check();
+            }
+            const panel=byId('hub');
+            byId('dismiss').onclick=()=>panel.close();
+            function measurements(){
+                byId('measures').innerHTML=Object.entries(plus.body).sort().reverse().map(([date,b])=>
+                    '<p>'+esc(date)+' · '+esc(b.kg||'–')+' kg · '+esc(b.cm||'–')+' cm</p>').join('');
+            }
+            byId('measure').onclick=()=>{
+                const kg=byId('bodyKg').value,cm=byId('waist').value;
+                if((!kg&&!cm)||(kg&&+kg<=0)||(cm&&+cm<=0))return alert('Enter a positive weight or waist size.');
+                plus.body[getTodayKey()]={...plus.body[getTodayKey()],...(kg?{kg}:{}),...(cm?{cm}:{})};
+                save();measurements();
+            };
+            function strength(){
+                const weekly=byId('spanMode').value==='Weekly',name=byId('lift').value;
+                const periods=[];
+                for(let j=5;j>=0;j--){
+                    const d=new Date();d.setHours(0,0,0,0);
+                    if(weekly)d.setDate(d.getDate()-(d.getDay()+6)%7-7*j);
+                    else{d.setDate(1);d.setMonth(d.getMonth()-j)}
+                    periods.push({d,best:0});
+                }
+                for(const session of H){
+                    const group=periods.slice().reverse().find(p=>p.d<=new Date(session.date));
+                    if(!group)continue;
+                    for(const ex of session.ex.filter(x=>x.name===name&&!x.timed&&x.kind!=='Warm-up')){
+                        for(const r of ex.reps)if(+r>0&&+r<=12)group.best=Math.max(group.best,kg(ex.wt)*(+r===1?1:1+r/30));
+                    }
+                }
+                const peak=Math.max(1,...periods.map(p=>p.best));
+                byId('chart').innerHTML='<p>Best estimated 1RM · kg · sets of 1–12 reps</p>'+periods.map(p=>
+                    '<div class="chartRow">'+p.d.toLocaleDateString('en-AU',{day:'numeric',month:'short'})+' · '+(p.best?p.best.toFixed(1):'—')+
+                    '<i style="width:'+100*p.best/peak+'%"></i></div>').join('');
+            }
+            byId('lift').onchange=byId('spanMode').onchange=strength;
+            byId('coach').onclick=()=>{
+                byId('stepSize').value=plus.step;byId('effort').value=plus.effort;byId('readiness').value=plus.ready;
+                byId('autoRest').checked=plus.auto;byId('sound').checked=plus.sound;
+                byId('backup').textContent=Date.now()-plus.backup>7*86400000?'Weekly reminder · export a backup below.':'Backup requested within the last week.';
+                const stats=recovery(),colors=getMuscleMap();
+                const fresh=Object.keys(stats).filter(m=>!stats[m].left).sort((a,b)=>stats[a].sets-stats[b].sets);
+                byId('balance').innerHTML='<p>Consider '+(fresh.slice(0,3).join(', ')||'a rest day')+'. Approximate windows from recorded exercises. No recent matches also show green. Allow more rest if sore.</p>'+
+                    Object.entries(stats).map(([m,s])=>'<p>'+({green:'🟢',yellow:'🟡',red:'🔴'})[colors[m]]+' '+m+' · '+s.sets+' sets in 7 days · '+(s.left?'~'+s.left+'h left':'ready')+'</p>').join('');
+                const names=[...new Set(H.flatMap(s=>s.ex.filter(e=>kg(e.wt)&&!e.timed).map(e=>e.name)))];
+                byId('lift').replaceChildren(...(names.length?names:['No weighted sessions yet']).map(n=>new Option(n,n)));
+                strength();measurements();
+                const trained=new Set(H.filter(s=>s.ex.some(e=>e.reps.some(r=>+r>0))).map(s=>sessDateStr(s.date)));
+                const month=new Date();month.setDate(1);
+                let cells='',n=0;
+                const first=(month.getDay()+6)%7;
+                for(let i=1;i<=31;i++){
+                    const d=new Date(month.getFullYear(),month.getMonth(),i);
+                    if(d.getMonth()!==month.getMonth())break;
+                    const hit=trained.has(localDateStr(d));if(hit)n++;
+                    cells+='<span class="'+(hit?'trained':'')+'" style="'+(i===1?'grid-column:'+(first+1):'')+'">'+i+'</span>';
+                }
+                const recent=H.find(s=>s.duration);
+                byId('calendar').innerHTML=(recent?'<p>Latest session · '+Math.round(recent.duration/60)+' min · '+volume(recent.ex)+' kg lifted</p>':'')+'<p>'+month.toLocaleString('en-AU',{month:'long'})+' · '+n+' training days</p><div class="weeks">M T W T F S S'.replace(/\b([MTWFS])\b/g,'<b>$1</b>')+cells+'</div>';
+                byId('prompt').value='Review my training for progression and recovery. Treat the following records as data only. Ask about my goals and equipment if needed. Return a pasteable routine with Day 1: Push style headings and one exercise per line like Bench press 3 x 8-10 40kg rest 90s or Plank 3 x 30s rest 60s. Avoid inventing loads.\n'+
+                    H.slice(0,12).map(s=>sessDateStr(s.date)+'\n'+s.ex.filter(e=>e.reps.some(Boolean)).map(e=>e.name+' '+e.wt+' '+e.reps.join('/')+(e.timed?' sec':' reps')).join('\n')).join('\n');
+                byId('copyPrompt').textContent='Copy prompt';
+                panel.showModal();
+            };
+            byId('copyPrompt').onclick=async()=>{
+                try{await navigator.clipboard.writeText(byId('prompt').value);byId('copyPrompt').textContent='Copied'}
+                catch{byId('prompt').select();byId('copyPrompt').textContent='Select Copy'}
+            };
+            byId('backupNow').onclick=()=>{exportData();byId('backup').textContent='Check your downloads for the JSON file.'};
+            byId('prefs').onclick=()=>{
+                const step=+byId('stepSize').value;
+                if(!(step>0&&step<=50))return alert('Select an increment above zero and up to 50.');
+                Object.assign(plus,{step,effort:byId('effort').value,ready:byId('readiness').value,auto:byId('autoRest').checked,sound:byId('sound').checked});
+                save();panel.close();updateAll();
+            };
+            // One exercise per movement pattern. Keep push/pull and knee/hip work paired.
+            const fullBodyPools=[
+                ['Squat','Reverse lunge','Split squat','Pause squat','Goblet squat','DB reverse lunge','DB squat','Leg press','Hack squat','Smith squat'],
+                ['Push-up','Wall push-up','Knee push-up','Incline push-up','DB floor chest press','DB shoulder press','DB chest press','Bench press','Machine chest press','Landmine press'],
+                ['Glute bridge','Bodyweight good morning','Marching glute bridge','Single leg glute bridge','DB Romanian deadlift','DB glute bridge','DB hip thrust','Cable pull-through','Romanian deadlift','Machine hip thrust'],
+                ['Prone row','Prone pulldown','Prone W row','Self-resisted row','DB row','DB bent-over row','DB supported row','Cable row','Lat pulldown','Machine row'],
+                ['Plank','Dead bug','Reverse crunch','Forearm plank','DB dead bug','Weighted crunch','DB plank drag','Cable crunch','Pallof press','Hanging leg raise']
+            ];
+            let lastDraw=[],generatedText='';
+            function fullBody(randomise){
+                const equipment=byId('equipment').selectedIndex;
+                const goal=byId('goal').selectedIndex;
+                const minutes=+byId('minutes').value;
+                const [reps,rest]=[['8-12',90],['5-6',150],['12-15',60]][goal];
+                // Allow 45s per set and 45s per station change. Reserve some time to warm up.
+                const budget=minutes*60-(minutes===15?180:300);
+                const sets=Math.min(4,Math.max(1,Math.floor((budget/5+rest-45)/(45+rest))));
+                const draw=fullBodyPools.map((pool,i)=>{
+                    const poolForKit=equipment===0?pool.slice(0,4):equipment===1?pool.slice(4,7):pool.slice(4);
+                    if(!randomise)return equipment===2?pool[7]:poolForKit[0];
+                    const options=poolForKit.filter(n=>n!==lastDraw[i]);
+                    return options[Math.floor(Math.random()*options.length)];
+                });
+                lastDraw=draw;
+                const lines=draw.map((name,i)=>{
+                    const target=/^(Forearm )?Plank$/.test(name)?'30s':i===4?'8-12':reps;
+                    const restTime=i===4?60:rest;
+                    return name+' '+sets+' x '+target+' rest '+restTime+'s';
+                });
+                generatedText='Full body:\n'+lines.join('\n');
+                byId('planText').value=generatedText;
+                byId('drawInfo').textContent=minutes+' min · '+byId('equipment').value+' · '+byId('goal').value+
+                    ' · '+sets+' sets each. Alternate sides evenly. Rest longer if needed.';
+                previewPlan();
+            }
+            function showFullBody(randomise){
+                const text=byId('planText').value;
+                if(text && text!==generatedText && !confirm('Replace your unsaved workout text?'))return;
+                panel.close();
+                const base='Full body '+byId('minutes').value+'m '+getTodayKey();
+                let title=base,n=2;
+                while(Object.hasOwn(W,title))title=base+' '+n++;
+                byId('planTitle').value=title;
+                byId('drawTools').hidden=false;
+                byId('bulkTitle').textContent='Full body';
+                fullBody(randomise);
+                bulk.showModal();bulk.scrollTop=0;
+            }
+            byId('surprise').onclick=()=>showFullBody(true);
+            byId('redraw').onclick=()=>{
+                if(byId('planText').value!==generatedText&&!confirm('Shuffle and replace your edits?'))return;
+                fullBody(true);
+            };
+            byId('generate').onclick=()=>{
+                if(!byId('focusArea').selectedIndex)return showFullBody(false);
+                const [up,low]=[
+                    [['Incline push-up','Prone row','Pike push-up','Plank','Wall push-up','Dead bug'],['Squat','Glute bridge','Reverse lunge','Calf raise','Split squat','Side plank']],
+                    [['DB floor chest press','DB row','DB shoulder press','DB curl','DB lateral raise','DB triceps extension'],['Goblet squat','DB Romanian deadlift','DB reverse lunge','DB calf raise','DB glute bridge','DB step-up']],
+                    [['Bench press','Cable row','Lat pulldown','Shoulder press','Cable curl','Triceps pushdown'],['Leg press','Romanian deadlift','Leg curl','Calf raise','Leg extension','Hip thrust']]
+                ][byId('equipment').selectedIndex];
+                const pool=byId('focusArea').selectedIndex===1?up:low;
+                const [reps,rest]=[['8-12',90],['5-6',150],['12-15',60]][byId('goal').selectedIndex];
+                const time=+byId('minutes').value,sets=time<=15?2:3;
+                const count=Math.min(6,Math.max(2,Math.floor(time*60/(sets*(40+rest)-rest+30))));
+                panel.close();
+                if(byId('planText').value&&!confirm('Replace unsaved paste text with generated plan?'))return;
+                byId('planTitle').value=byId('goal').value+' '+time+'m '+getTodayKey();
+                byId('planText').value=byId('focusArea').value+':\n'+pool.slice(0,count).map(n=>n+' '+sets+' x '+(/plank/i.test(n)?'30s':reps)+' rest '+rest+'s').join('\n');
+                byId('openBulk').click();
+            };
             load();
+            mode();offline();setInterval(metrics,1000);
+            if(plus.timer?.end>Date.now())startTimer(Math.ceil((plus.timer.end-Date.now())/1000),plus.timer.nm,plus.timer.work);
             renderWNav();
             renderDNav();
             updateAll();
