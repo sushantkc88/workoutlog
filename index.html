@@ -9,7 +9,7 @@
     <link rel="icon" href="./icon.png">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./icon.png">
-    <title>GymLog Pro 7.1</title>
+    <title>GymLog Pro 7.2</title>
     <style>
     .startup-ring { transition: transform 0.8s ease-in, opacity 0.8s ease-in; }
     .startup-text { transition: opacity 0.5s ease; }
@@ -2117,6 +2117,25 @@ window.gsap = {
         #duration9 .fitRow b{flex-shrink:0;color:var(--mint5);font-size:14px}
         #duration9 footer{position:sticky;bottom:-18px;background:var(--panel5);padding:8px 0 14px}
         #duration9 [hidden]{display:none!important}
+        #mSett #orderDays{display:block;width:100%;margin:8px 0 12px;min-height:44px;border:1px solid #3d827e;border-radius:12px;background:#133738;color:#99ffdf;font:650 15px system-ui}
+        #mSett #orderDays:disabled{opacity:.5}
+        #dayDialog{margin:auto;width:min(94vw,510px);height:fit-content;max-height:85dvh;padding:16px;border:1px solid var(--border5);border-radius:22px;background:var(--panel5);color:#f3faff;font:15px/1.4 system-ui}
+        #dayDialog[open]{display:flex;flex-direction:column;gap:12px}
+        #dayDialog::backdrop{background:#030917de}
+        #dayDialog h2{font-size:21px}
+        #dayDialog p{color:var(--muted5);font-size:14px;overflow-wrap:anywhere}
+        #dayList{overflow-y:auto;min-height:0;overscroll-behavior:contain;overflow-anchor:none;list-style:none}
+        #dayList li{display:flex;align-items:center;gap:3px;padding:5px 2px;border-radius:13px;background:var(--ink5);border:1px solid var(--border5);margin-bottom:6px}
+        #dayList li.dragging{border-color:var(--mint5);background:#16413f;color:white}
+        #dayList strong{flex:1;overflow-wrap:anywhere;font-size:14px}
+        #dayDialog button{border:none;border-radius:10px;min-width:40px;min-height:44px;background:#213750;color:#deedff;font:600 16px system-ui;cursor:pointer}
+        #dayDialog button:disabled{opacity:.3}
+        #dayDialog .grip{touch-action:none;cursor:grab;display:grid;place-items:center;background:transparent;color:var(--mint5);width:42px;height:46px;-webkit-touch-callout:none}
+        #dayDialog .grip svg{pointer-events:none}
+        #dayDialog #saveOrder{background:#72f3d1;color:#092624}
+        #dayDialog #orderNote{color:var(--mint5)}
+        body.light8 #dayDialog{color:#162e43}
+        body.light8 #dayList .dragging .grip{color:#a1fff1}
     </style>
 </head>
 <body>
@@ -2189,7 +2208,7 @@ window.gsap = {
           <button id="cal5">Add to calendar</button><button id="close5">Back home</button>
         </dialog>
         <div class="hdr">
-            <div class="hdr-brand"><span class="hdr-emoji"><img alt="" src="./icon.png"></span><div><span class="hdr-title">GYMLOG PRO</span><span class="hdr-sub">Training · 7.1</span></div></div>
+            <div class="hdr-brand"><span class="hdr-emoji"><img alt="" src="./icon.png"></span><div><span class="hdr-title">GYMLOG PRO</span><span class="hdr-sub">Training · 7.2</span></div></div>
             <div class="hdr-btns">
                 <span class="recov-indicator" id="recovInd" title="Today's Recovery Score">REC 72%</span>
                 <button class="ibtn" id="btnVoice" title="AI Voice">🎙️</button>
@@ -2223,6 +2242,12 @@ window.gsap = {
         <dialog id="lab7" aria-labelledby="labTitle7">
             <header><button id="back7">Coach</button><h2 id="labTitle7"></h2><button id="exit7">Close</button></header>
             <div id="content7"></div><p role="status" id="msg7"></p>
+        </dialog>
+        <dialog id="dayDialog" aria-labelledby="dayTitle">
+            <h2 id="dayTitle">Reorder days</h2>
+            <p>Drag the dots or tap an arrow. Day names stay the same.</p>
+            <ol id="dayList"></ol><p role="status" id="orderNote"></p>
+            <div class="pair"><button id="cancelOrder">Cancel</button><button id="saveOrder">Save order</button></div>
         </dialog>
         <dialog id="kit">
           <div class="line"><h2 id="kitTitle">Training tools</h2><button id="kitClose">Close</button></div>
@@ -2337,7 +2362,7 @@ Squat 4 x 6 60kg"></textarea></label>
 <label><input id="noPairs8" type="checkbox">Disable automatic supersets</label>
 <p>Turn off Light and OLED for midnight blue.</p></details>
 <label><input id="oled5" type="checkbox"> OLED black</label> <button class="soft5" id="apply5">Apply</button></div>
-<div class="ipanel" id="iPanel"><div class="iplbl" id="iLbl">Enter name</div><input class="ipfield" id="iField" type="text" autocomplete="off" autocorrect="off" spellcheck="false"><div class="ipbtns"><button class="ipok" id="iOk">✅ Confirm</button><button class="ipcanc" id="iCanc">Cancel</button></div></div><p style="font-size:.52rem;color:var(--text-dim);margin-bottom:4px;letter-spacing:1px">WORKOUT</p><div class="chips" id="wChips"></div><div class="srow"><button class="sbtn gold" id="btnAddW">+ New Workout</button><button class="sbtn red" id="btnDelW">🗑 Delete</button></div><hr><p style="font-size:.52rem;color:var(--text-dim);margin-bottom:4px;letter-spacing:1px">DAY</p><div class="chips" id="dChips"></div><div class="srow"><button class="sbtn gold" id="btnAddD">+ Add Day</button><button class="sbtn red" id="btnDelD">🗑 Delete</button></div><hr><div id="editor"></div>
+<div class="ipanel" id="iPanel"><div class="iplbl" id="iLbl">Enter name</div><input class="ipfield" id="iField" type="text" autocomplete="off" autocorrect="off" spellcheck="false"><div class="ipbtns"><button class="ipok" id="iOk">✅ Confirm</button><button class="ipcanc" id="iCanc">Cancel</button></div></div><p style="font-size:.52rem;color:var(--text-dim);margin-bottom:4px;letter-spacing:1px">WORKOUT</p><div class="chips" id="wChips"></div><div class="srow"><button class="sbtn gold" id="btnAddW">+ New Workout</button><button class="sbtn red" id="btnDelW">🗑 Delete</button></div><hr><p style="font-size:.52rem;color:var(--text-dim);margin-bottom:4px;letter-spacing:1px">DAY</p><button id="orderDays">⠿ Reorder days</button><div class="chips" id="dChips"></div><div class="srow"><button class="sbtn gold" id="btnAddD">+ Add Day</button><button class="sbtn red" id="btnDelD">🗑 Delete</button></div><hr><div id="editor"></div>
             <div style="padding:14px 16px 0;border-top:1px solid rgba(255,255,255,0.06);margin-top:2px">
               <p style="font-size:.52rem;color:var(--text-dim);margin-bottom:8px;letter-spacing:1px">MANUAL SESSION LOG</p>
               <p style="font-size:.44rem;color:var(--text-muted);margin-bottom:10px">Log a past workout by date to keep recovery tracking accurate.</p>
@@ -2508,9 +2533,9 @@ Squat 4 x 6 60kg"></textarea></label>
                     H = h ? JSON.parse(h) : []; } catch (e) { H = []; }
                 try { let s = JSON.parse(localStorage.getItem('gl_anime3_s'));
                     aw = (s && s.w && W[s.w]) ? s.w : Object.keys(W)[0] || '';
-                    ad = (s && s.d && W[aw] && W[aw][s.d]) ? s.d : Object.keys(W[aw] || {})[0] || '';
+                    ad = (s && s.d && W[aw] && W[aw][s.d]) ? s.d : orderedDays(aw)[0] || '';
                     lastCompletedDay = (s && s.lcd) || null; } catch (e) { aw = Object.keys(W)[0] || '';
-                    ad = Object.keys(W[aw] || {})[0] || '';
+                    ad = orderedDays(aw)[0] || '';
                     lastCompletedDay = null; }
                 try { let n = localStorage.getItem('gl_anime3_n'); if (n !== null) voiceEnabled = JSON.parse(n); } catch (
                     e) {}
@@ -2654,7 +2679,7 @@ Squat 4 x 6 60kg"></textarea></label>
             function sevCol(s) { return s === 'high' ? 'red' : s === 'moderate' ? 'orange' : s === 'low-med' ? 'yellow' :
                     'green'; }
 
-            function calcOverall(w) { let days = Object.keys(W[w] || {}),
+            function calcOverall(w) { let days = orderedDays(w),
                     res = {},
                     rc = 0,
                     dc = 0;
@@ -3220,14 +3245,14 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 nav.querySelectorAll('.wchip').forEach(b => { b.addEventListener('click', function() { let w = this
                         .getAttribute('data-w'); if (w !== aw) { stopTimer();
                         aw = w;
-                        ad = Object.keys(W[aw] || {})[0] || '';
+                        ad = orderedDays(aw)[0] || '';
                         selectedMuscle = null;
                         save();
                         renderDNav();
                         checkRecoveryNeeded(); } }); }); }
 
             function renderDNav() { let nav = document.getElementById('dNav'),
-                    ds = Object.keys(W[aw] || {}),
+                    ds = orderedDays(aw),
                     h = '';
                 let todayKey = localDateStr(new Date());
                 ds.forEach(d => {
@@ -3842,7 +3867,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 _iCB = null; }
 
             function openRpt() { let w = aw,
-                    days = Object.keys(W[w] || {}); let tabs =
+                    days = orderedDays(w); let tabs =
                     '<button class="rpt-tab' + (rTab === '__ov__' ? ' on' : '') +
                     '" data-t="__ov__">🌐 Overall</button>';
                 days.forEach(d => { tabs += '<button class="rpt-tab' + (rTab === d ? ' on' : '') + '" data-t="' + esc(d) +
@@ -3872,7 +3897,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
             function closeRpt() { document.getElementById('mRpt').classList.remove('open'); }
 
-            function buildOverall(w) { let days = Object.keys(W[w] || {}),
+            function buildOverall(w) { let days = orderedDays(w),
                     allS = H.filter(s => s.w === w); if (!allS.length) return '<div class="rpt-empty">📭 No workouts logged yet.</div>'; let
                     ov = calcOverall(w),
                     c = ov.osev; let weekRec = { green: { bg: 'rgba(0,28,8,0.4)', border: 'var(--neon-green)',
@@ -4047,13 +4072,13 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 c.innerHTML = h || '<span style="color:var(--text-dim);font-size:.54rem">No workouts</span>';
                 c.querySelectorAll('.chip').forEach(b => { b.addEventListener('click', function() { ew = this.getAttribute(
                         'data-w');
-                        ed = Object.keys(W[ew] || {})[0] || '';
+                        ed = orderedDays(ew)[0] || '';
                         renderWC();
                         renderDC();
                         renderED(); }); }); }
 
-            function renderDC() { let c = document.getElementById('dChips'); if (!ew) { c.innerHTML = ''; return; } let ds =
-                    Object.keys(W[ew] || {}),
+            function renderDC() { byId('orderDays').disabled=!ew||orderedDays(ew).length<2; let c = document.getElementById('dChips'); if (!ew) { c.innerHTML = ''; return; } let ds =
+                    orderedDays(ew),
                     h = ''; if (!ed || !(W[ew] && W[ew][ed])) ed = ds[0] || '';
                 ds.forEach(d => { h += '<button class="chip' + (d === ed ? ' sel' : '') + '" data-d="' + esc(d) + '">' + esc(
                         d) + '</button>'; });
@@ -4069,13 +4094,15 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         '<div style="color:var(--text-dim);text-align:center;padding:10px;font-size:.66rem">No days.</div>'; return; } let
                     exs = W[ew][ed],
                     h = '';
+                h += '<div class="rename-row"><input type="text" id="rnIn" value="' + esc(ed) +
+                    '" placeholder="Day name"><button class="rename-btn" id="rnBtn" style="background:var(--bg-surface);border:none;color:var(--cyan);font-weight:700;padding:8px 11px;border-radius:8px;font-size:.62rem;cursor:pointer;font-family:inherit">✏️ Rename</button></div><hr>';
                 if(pending6(ew,ed)){
-                    c.textContent='Finish this day or clear its draft before editing the exercise order.';
+                    c.innerHTML=h;
+                    byId('rnBtn').onclick=renameDay;
+                    c.append('Finish this day or clear its draft before editing the exercise order.');
                     return;
                 }
-                h += '<div class="rename-row"><input type="text" id="rnIn" value="' + esc(ed) +
-                    '" placeholder="Day name"><button class="rename-btn" id="rnBtn" style="background:var(--bg-surface);border:none;color:var(--cyan);font-weight:700;padding:8px 11px;border-radius:8px;font-size:.62rem;cursor:pointer;font-family:inherit">✏️ Rename</button></div><hr>'; if (
-                    !exs.length) h +=
+                if (!exs.length) h +=
                     '<div style="color:var(--text-dim);font-size:.6rem;text-align:center;padding:4px 0 8px">No exercises — add below</div>';
                 exs.forEach((ex, i) => { h += '<div class="exed">';
                     h += '<div class="exed-row"><input type="text" id="en' + i + '" value="' + esc(ex.name) +
@@ -4095,14 +4122,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     '<div class="exed-row"><span class="elbl" style="font-size:.42rem;color:var(--text-dim)">Sets</span><input type="number" id="nxSets" value="3" min="1" max="20" style="width:36px"><span class="elbl" style="font-size:.42rem;color:var(--text-dim)">Range</span><input type="text" id="nxRng" placeholder="8–12"><span class="elbl" style="font-size:.42rem;color:var(--text-dim)">Wt</span><input type="text" id="nxWt" placeholder="20kg"><span class="elbl" style="font-size:.42rem;color:var(--text-dim)">Rest</span><input type="number" id="nxRest" value="90" min="5" max="600" style="width:42px"></div>';
                 h += '<button class="add-btn" id="btnAddEx">✨ Add Exercise</button></div>';
                 c.innerHTML = h;
-                document.getElementById('rnBtn').addEventListener('click', function() { let nn = (document.getElementById(
-                        'rnIn').value || '').trim(); if (!nn || nn === ed || W[ew][nn]) return;
-                    W[ew][nn] = W[ew][ed];
-                    delete W[ew][ed]; if (aw === ew && ad === ed) ad = nn;
-                    ed = nn;
-                    save();
-                    renderDC();
-                    renderED(); }); let sb = document.getElementById('btnSaveEx'); if (sb) sb.addEventListener('click',
+                byId('rnBtn').onclick=renameDay; let sb = document.getElementById('btnSaveEx'); if (sb) sb.addEventListener('click',
                     function() { let ne = [];
                         exs.forEach((ex, i) => { ne.push({ ...ex, name: (document.getElementById('en' + i) || { value: ex
                                     .name }).value.trim() || ex.name, sets: Math.max(1, parseInt((document
@@ -4132,7 +4152,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
             function addWorkout() { iPrompt('New Workout Name', 'e.g. PPL Program', function(nm) { if (!W[nm]) W[nm] = {};
                 ew = nm;
-                ed = Object.keys(W[nm] || {})[0] || '';
+                ed = orderedDays(nm)[0] || '';
                 aw = nm;
                 ad = ed;
                 save();
@@ -4149,12 +4169,12 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     Object.keys(R).some(k=>k.startsWith(w+'|'+d+'|'));
             }
             function delWorkout() { if (Object.keys(W).length <= 1) return;
-                if(Object.keys(W[ew]).some(d=>pending6(ew,d)))return alert('Finish or clear your drafts in this program before deleting it.');
-                iConfirmDanger('Delete "' + ew + '" and ALL data?', function() { delete W[ew]; if (aw === ew) { aw = Object
+                if(orderedDays(ew).some(d=>pending6(ew,d)))return alert('Finish or clear your drafts in this program before deleting it.');
+                iConfirmDanger('Delete "' + ew + '" and ALL data?', function() { delete W[ew]; if(plus.dayOrder)delete plus.dayOrder[ew]; if (aw === ew) { aw = Object
                         .keys(W)[0] || '';
-                        ad = Object.keys(W[aw] || {})[0] || ''; }
+                        ad = orderedDays(aw)[0] || ''; }
                     ew = Object.keys(W)[0] || '';
-                    ed = Object.keys(W[ew] || {})[0] || '';
+                    ed = orderedDays(ew)[0] || '';
                     save();
                     renderWNav();
                     renderDNav();
@@ -4164,17 +4184,17 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     renderED(); }); }
 
             function addDay() { if (!ew) return;
-                iPrompt('New Day Name', 'e.g. Push A', function(nm) { if (!W[ew]) W[ew] = {}; if (!W[ew][nm]) W[ew][nm] = [];
+                iPrompt('New Day Name', 'e.g. Push A', function(nm) { if (!W[ew]) W[ew] = {}; if (!W[ew][nm]) { const order=orderedDays(ew); W[ew][nm]=[]; (plus.dayOrder ||= {})[ew]=[...order,nm]; }
                     ed = nm; if (aw === ew && !ad) ad = nm;
                     save();
                     renderDNav();
                     renderDC();
                     renderED(); }); }
 
-            function delDay() { if (!ew || !ed) return; if(pending6(ew,ed))return alert('Finish or clear the draft before deleting this day.'); if (Object.keys(W[ew] || {}).length <= 1) return;
-                iConfirmDanger('Delete "' + ed + '" and exercises?', function() { delete W[ew][ed]; if (aw === ew && ad ===
-                        ed) ad = Object.keys(W[ew])[0] || '';
-                    ed = Object.keys(W[ew] || {})[0] || '';
+            function delDay() { if (!ew || !ed) return; if(pending6(ew,ed))return alert('Finish or clear the draft before deleting this day.'); if (orderedDays(ew).length <= 1) return;
+                iConfirmDanger('Delete "' + ed + '" and exercises?', function() { delete W[ew][ed]; if(plus.dayOrder?.[ew])plus.dayOrder[ew]=orderedDays(ew); if (aw === ew && ad ===
+                        ed) ad = orderedDays(ew)[0] || '';
+                    ed = orderedDays(ew)[0] || '';
                     save();
                     renderWNav();
                     renderDNav();
@@ -4213,7 +4233,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
 
                 function populateDays() {
                     let w = mlW.value;
-                    mlD.innerHTML = Object.keys(W[w]||{}).map(d => '<option value="' + d + '">' + d + '</option>').join('');
+                    mlD.replaceChildren(...orderedDays(w).map(d=>new Option(d,d)));
                     populateExercises();
                 }
 
@@ -4402,6 +4422,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                            (plus.sensitive!==undefined&&(!Array.isArray(plus.sensitive)||!plus.sensitive.every(m=>typeof m==='string'&&Object.hasOwn(hours,m))))||
                            (plus.liftGoal&&(!Number.isFinite(plus.liftGoal.load)||!Number.isInteger(plus.liftGoal.reps))))throw Error('Invalid goals or daily log');
                         for(const d of Object.values(plus.drafts))if(d.fit9&&(!Number.isInteger(d.fit9.minutes)||!Array.isArray(d.fit9.keep)||!d.fit9.keep.every(row=>Array.isArray(row)&&row.every(Number.isInteger))))throw Error('Invalid session duration');
+                        if(plus.dayOrder!==undefined&&(!record(plus.dayOrder)||!Object.values(plus.dayOrder).every(list=>Array.isArray(list)&&list.every(d=>typeof d==='string'))))throw Error('Invalid day order');
                         return plus;
             }
             function importData(file) {
@@ -4417,7 +4438,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         W = data.W; H = data.H; R = data.R || {};
                         recovLog = data.recovLog || {}; PRs = data.PRs || {};
                         aw = Object.hasOwn(W,data.aw) ? data.aw : Object.keys(W)[0];
-                        ad = Object.hasOwn(W[aw],data.ad) ? data.ad : Object.keys(W[aw])[0] || '';
+                        ad = Object.hasOwn(W[aw],data.ad) ? data.ad : orderedDays(aw)[0] || '';
                         lastCompletedDay = data.lastCompletedDay || null;
                         voiceEnabled = data.voiceEnabled ?? voiceEnabled;
                         if (!save()) {
@@ -4861,7 +4882,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 byId('weekWeight').textContent=volume(sessions.flatMap(s=>s.ex)).toLocaleString()+' kg lifted';
                 byId('weekRing').style.setProperty('--arc',pct+'%');byId('percent').textContent=pct+'%';
                 byId('weekDays').innerHTML=dates.map((d,i)=>`<span class="${localDateStr(d)===getTodayKey()?'today':''} ${trained.has(localDateStr(d))?'hit':''}">${'MTWTFSS'[i]}<b>${d.getDate()}</b></span>`).join('');
-                const stats=recovery(),days=Object.keys(W[aw]||{}).filter(d=>W[aw][d].length);
+                const stats=recovery(),days=orderedDays(aw).filter(d=>W[aw][d].length);
                 const started=d=>W[aw][d].some((e,i)=>Array.from({length:e.sets},(_,s)=>gRep(aw,d,i,s)).some(Boolean));
                 const score=d=>Math.max(0,...W[aw][d].flatMap(e=>targets(e.name).map(m=>stats[m].left)));
                 byId('discard6').hidden=!pending6(aw,ad);
@@ -5337,7 +5358,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 byId('style7').selectedIndex=tired7()?1:0;
                 function preview(){
                     const deload=byId('style7').selectedIndex===1,changes=[];
-                    const result=Object.fromEntries(Object.entries(W[w]||{}).map(([d,exs])=>[d,exs.map(e=>{
+                    const result=Object.fromEntries(orderedDays(w).map(d=>[d,W[w][d].map(e=>{
                         if(e.kind==='Warm-up')return {...e};
                         if(deload){
                             const sets=Math.max(1,Math.round(e.sets*.6));
@@ -5373,7 +5394,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 return Number((n+Number(plus.step)).toFixed(2))+unit;
             }
             function schedule7(){
-                const choices=Object.entries(W).flatMap(([w,days])=>Object.entries(days).filter(([,ex])=>ex.length).map(([d])=>({w,d})));
+                const choices=Object.keys(W).flatMap(w=>orderedDays(w).filter(d=>W[w][d].length).map(d=>({w,d})));
                 content7.innerHTML=`<div id="month8"></div><p>Plan one session per day. Missed sessions stay here until moved or removed. Matching logged sessions count automatically.</p>
                 <label>Workout<select id="plan7">${choices.map(({w,d},i)=>`<option value="${i}" ${w===aw&&d===ad?'selected':''}>${esc(w)} · ${esc(d)}</option>`).join('')}</select></label>
                 <label>Date<input type="date" id="when7" value="${getTodayKey()}"></label>
@@ -5979,6 +6000,126 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     card.querySelector('.gld').textContent=count+'×'+(ex.rng||'—')+(ex.timed?'s':'');
                 });
             }
+            // Store explicit order as numeric day names otherwise sort ahead of text keys.
+            function orderedDays(w){
+                const keys=Object.keys(W[w]||{});
+                const order=plus.dayOrder?.[w];
+                if(!Array.isArray(order))return keys;
+                const available=new Set(keys);
+                return [...order.filter(d=>available.delete(d)),...available];
+            }
+            function applyDays(order,rename){
+                const w=ew,old=ed,days=W[w];
+                const before={W,plus,H,PRs,R,ad,ed,lastCompletedDay,pendingDaySwitch};
+                const label=d=>rename&&d===old?rename:d;
+                W={...W,[w]:Object.fromEntries(order.map(d=>[label(d),days[d]]))};
+                plus={...plus,dayOrder:{...plus.dayOrder,[w]:order.map(label)}};
+                if(rename){
+                    const prefix=w+'|'+old+'|';
+                    const relabel=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>
+                        [k.startsWith(prefix)?w+'|'+rename+'|'+k.slice(prefix.length):k,v]));
+                    const update=x=>x.w===w&&x.d===old?{...x,d:rename}:x;
+                    R=relabel(R);PRs=relabel(PRs);H=H.map(update);
+                    plus.agenda=(plus.agenda||[]).map(update);
+                    const from=JSON.stringify([w,old]),to=JSON.stringify([w,rename]);
+                    if(Object.hasOwn(plus.drafts,from)){
+                        plus.drafts={...plus.drafts,[to]:plus.drafts[from]};
+                        delete plus.drafts[from];
+                    }
+                    ed=rename;
+                    if(aw===w){
+                        ad=label(ad);lastCompletedDay=label(lastCompletedDay);pendingDaySwitch=label(pendingDaySwitch);
+                    }
+                }
+                if(!save()){
+                    ({W,plus,H,PRs,R,ad,ed,lastCompletedDay,pendingDaySwitch}=before);
+                    return false;
+                }
+                renderDC();renderDNav();
+                if(byId('mlWorkout').value===w){
+                    const select=byId('mlDay'),selected=label(select.value);
+                    select.replaceChildren(...order.map(label).map(d=>new Option(d,d)));
+                    select.value=selected;
+                }
+                return true;
+            }
+            function renameDay(){
+                const name=byId('rnIn').value.trim();
+                if(name===ed)return;
+                if(!name||/[|<>]/.test(name)||name in Object.prototype)return alert('Choose a day name without |, < or >.');
+                if(Object.hasOwn(W[ew],name)||pending6(ew,name))return alert('That name already belongs to a day or draft.');
+                if(H.some(x=>x.w===ew&&x.d===name)&&!confirm('Older sessions already use this name. Combine their history with this day?'))return;
+                if(applyDays(orderedDays(ew),name))byId('rnIn').value=name;
+            }
+            const dayDialog=byId('dayDialog'),dayList=byId('dayList');
+            let dragDay=null;
+            function orderNames(){return Array.from(dayList.children,row=>row.dataset.day)}
+            function orderStatus(row){
+                for(const item of dayList.children){
+                    item.querySelector('.upDay').disabled=!item.previousElementSibling;
+                    item.querySelector('.downDay').disabled=!item.nextElementSibling;
+                }
+                byId('orderNote').textContent=row?row.dataset.day+' · '+(orderNames().indexOf(row.dataset.day)+1)+' of '+dayList.children.length:'';
+            }
+            byId('orderDays').onclick=()=>{
+                dayList.replaceChildren();
+                for(const name of orderedDays(ew)){
+                    const row=document.createElement('li');row.dataset.day=name;
+                    row.innerHTML='<span class="grip" aria-hidden="true"><svg width="18" height="26" viewBox="0 0 18 26" fill="currentColor">'+[4,13,22].map(y=>'<circle cx="5" cy="'+y+'" r="2"/><circle cx="13" cy="'+y+'" r="2"/>').join('')+'</svg></span><strong></strong><button class="upDay">↑</button><button class="downDay">↓</button>';
+                    row.querySelector('strong').textContent=name;
+                    for(const button of row.querySelectorAll('button')){
+                        const up=button.className==='upDay';
+                        button.setAttribute('aria-label','Move '+name+(up?' up':' down'));
+                        button.onclick=()=>{
+                            if(dragDay)return;
+                            const other=up?row.previousElementSibling:row.nextElementSibling;
+                            if(!other)return;
+                            if(up)other.before(row);else other.after(row);
+                            orderStatus(row);row.scrollIntoView({block:'nearest'});
+                        };
+                    }
+                    dayList.append(row);
+                }
+                orderStatus();dayDialog.showModal();dayList.scrollTop=0;
+            };
+            function moveDay(){
+                if(!dragDay)return;
+                const {row,y}=dragDay;
+                const bounds=dayList.getBoundingClientRect();
+                if(y<bounds.top+32)dayList.scrollTop-=7;
+                else if(y>bounds.bottom-32)dayList.scrollTop+=7;
+                // Move only on crossing a neighbour's midpoint. Capture stays on the list.
+                const prev=row.previousElementSibling,next=row.nextElementSibling;
+                const centre=el=>el.getBoundingClientRect().top+el.offsetHeight/2;
+                if(prev&&y<centre(prev)){while(row.previousElementSibling&&y<centre(row.previousElementSibling))row.previousElementSibling.before(row);orderStatus(row)}
+                else if(next&&y>centre(next)){while(row.nextElementSibling&&y>centre(row.nextElementSibling))row.nextElementSibling.after(row);orderStatus(row)}
+                dragDay.frame=requestAnimationFrame(moveDay);
+            }
+            dayList.onpointerdown=e=>{
+                if(!e.target.closest('.grip')||dragDay||e.button!==0||!e.isPrimary)return;
+                e.preventDefault();
+                const row=e.target.closest('li');
+                dayList.setPointerCapture(e.pointerId);
+                dragDay={row,y:e.clientY,id:e.pointerId};
+                row.classList.add('dragging');orderStatus(row);moveDay();
+            };
+            dayList.onpointermove=e=>{if(dragDay?.id===e.pointerId)dragDay.y=e.clientY};
+            function stopDrag(e){
+                if(!dragDay||(e?.pointerId!==undefined&&dragDay.id!==e.pointerId))return;
+                cancelAnimationFrame(dragDay.frame);
+                if(e?.type==='pointerup'){
+                    dragDay.y=e.clientY;moveDay();cancelAnimationFrame(dragDay.frame);
+                }
+                dragDay.row.classList.remove('dragging');dragDay=null;
+            }
+            dayList.onpointerup=dayList.onpointercancel=dayList.onlostpointercapture=stopDrag;
+            dayDialog.onclose=stopDrag;
+            byId('cancelOrder').onclick=()=>dayDialog.close();
+            byId('saveOrder').onclick=()=>{
+                stopDrag();
+                if(applyDays(orderNames()))dayDialog.close();
+                else byId('orderNote').textContent='Cannot save the order. Check device storage.';
+            };
             load();
             mode();offline();
             byId('btnVoice').style.opacity=voiceEnabled?'1':'.45';
