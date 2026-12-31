@@ -9,7 +9,7 @@
     <link rel="icon" href="./icon.png">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./icon.png">
-    <title>GymLog Pro 7.7</title>
+    <title>GymLog Pro 7.8</title>
     <style>
     .startup-ring { transition: transform 0.8s ease-in, opacity 0.8s ease-in; }
     .startup-text { transition: opacity 0.5s ease; }
@@ -1867,9 +1867,22 @@ window.gsap = {
         .hint{font:14px/1.5 system-ui;color:#94efd9;margin:6px 0}
         .logSet,.timed{margin:4px 6px 4px 0}
         .logSet:disabled{opacity:.55}
-        body.training #exArea>:not(.card){display:none!important}
+        body.training #exArea>#analysis5{display:none!important}
         body.training #exArea>.card{display:block}
-        body.training #wNav,body.training #dNav{display:none}
+        body.training:not(.empty78) #wNav:not(:has(.wchip:nth-child(2))){display:none}
+        .empty78 .app #quick,.empty78 #metrics,.empty78 #tools,.empty78 .bott:not(:has(#drop78:not([hidden]))){display:none}
+        .empty78 #exArea{padding-bottom:84px}
+        #empty78{padding:24px 16px;background:var(--panel5);border-radius:18px;margin:10px auto;text-align:center;overflow-wrap:anywhere}
+        #empty78 p{margin:8px auto 18px;color:var(--muted5)}
+        #empty78 button{display:block;width:100%;margin-top:10px}
+        #empty78 button:first-of-type{background:var(--mint5);color:var(--ink5)}
+        .finish78{display:flex;gap:8px}
+        .finish78 button{flex:1}
+        #drop78{color:#ffb4b4;background:#392233;border:0;border-radius:14px;font:600 14px system-ui;min-height:46px}
+        .finish78 [hidden]{display:none!important}
+        #btnFinish:disabled{opacity:.55}
+        #notesBox{max-height:36dvh}
+        body.training:not(.home5) #dNav{display:flex}
         #bulk .change{float:right;margin-left:5px}
         #bulk textarea{resize:vertical}
         :root{--mint5:#74f7d0;--ink5:#091222;--panel5:#122036;--border5:#263752;--muted5:#abbcd2}
@@ -2272,7 +2285,7 @@ window.gsap = {
           <button id="cal5">Add to calendar</button><button id="close5">Back home</button>
         </dialog>
         <div class="hdr">
-            <div class="hdr-brand"><span class="hdr-emoji"><img alt="" src="./icon.png"></span><div><span class="hdr-title">GYMLOG PRO</span><span class="hdr-sub">Training · 7.7</span></div></div>
+            <div class="hdr-brand"><span class="hdr-emoji"><img alt="" src="./icon.png"></span><div><span class="hdr-title">GYMLOG PRO</span><span class="hdr-sub">Training · 7.8</span></div></div>
             <div class="hdr-btns">
                 <span class="recov-indicator" id="recovInd" title="Today's Recovery Score">REC 72%</span>
                 <button class="ibtn" id="btnVoice" title="Voice cues" aria-label="Voice cues">🎙️</button>
@@ -2405,14 +2418,14 @@ Day 2: Legs
 Squat 4 x 6 60kg"></textarea></label>
             <small>Use day headings or # for a custom day. Try Warm-up: Squat 2x8, A1. Row 3x10, A2. Curl 3x10, Drop set: Curl 1x8 or Plank 3x30s. Use one line each. Rest defaults to 90 seconds. A separate REST line adds a reminder after that day. Processed on this device.</small>
             <div role="status" id="planStatus"></div>
-            <strong id="planSummary" data-release="7.7"></strong>
+            <strong id="planSummary" data-release="7.8"></strong>
             <div id="restNote"></div>
             <button id="planSave">Save new program</button>
             <div id="planList"></div>
         </dialog>
         <div hidden role="alert" id="saveError">Changes unsaved. Export a backup in Settings before closing.</div>
         <div class="area" id="exArea"></div>
-        <div class="bott"><button class="fbtn" id="btnFinish">Finish workout</button><div class="nbox" id="notesBox"><textarea id="notesTxt" placeholder="How did it go? PRs, pain, notes…"></textarea><button id="btnSave">Save workout</button><button id="continue5" class="soft5">Keep training</button></div></div>
+        <div class="bott"><div class="finish78"><button id="drop78" hidden>Discard session</button><button class="fbtn" id="btnFinish">Finish workout</button></div><div class="nbox" id="notesBox"><textarea id="notesTxt" placeholder="How did it go? PRs, pain, notes…"></textarea><button id="btnSave">Save workout</button><button id="continue5" class="soft5">Keep training</button></div></div>
     </div>
     <div class="modal" id="mRpt"><div class="mdl" style="max-height:85vh;overflow-y:auto"><div class="mdl-hd"><h3>📊 Progress Reports</h3></div><div class="rpt-tabs" id="rptTabs"></div><div id="rptBody"></div></div><button class="mdl-back-btn" id="closeRpt">◀ Back</button></div>
     <div class="modal" id="mSett"><div class="mdl" style="max-height:90vh;overflow-y:auto"><div class="mdl-hd"><h3>⚙️ Manage Workouts</h3></div><div style="padding:14px"><div class="pair"><label>First name<input id="nick5" maxlength="22" placeholder="Optional"></label>
@@ -3581,6 +3594,8 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         'recov-indicator low show'; } } else { ind.classList.remove('show'); } }
 
             function updateAll() {
+                byId('notesBox').style.display='none';
+                const view=JSON.stringify([aw,ad]);if(byId('exArea').dataset.view!==view){byId('exArea').dataset.view=view;byId('exArea').scrollTop=0}
                 undo8=null;byId('undo8').hidden=true;
                 let area = document.getElementById('exArea');
                 if (!area) return; // DOM not ready yet
@@ -3853,11 +3868,12 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 updateSets();
                 } catch(err) {
                     console.error('updateAll error:', err);
-                    if (area) area.innerHTML = '<div style="padding:20px;text-align:center;color:var(--red);font-size:0.6rem">⚠️ Render error: ' + (err.message||err) + '<br><br><button onclick="location.reload()" style="margin-top:10px;padding:8px 20px;border:1px solid var(--red);background:rgba(255,23,68,0.1);color:var(--red);border-radius:8px;cursor:pointer;font-family:inherit">Reload App</button></div>';
+                    if (area) area.innerHTML = '<div style="padding:20px;text-align:center;color:var(--red);font-size:0.6rem">⚠️ Render error: ' + esc(err.message||err) + '<br><br><button onclick="location.reload()" style="margin-top:10px;padding:8px 20px;border:1px solid var(--red);background:rgba(255,23,68,0.1);color:var(--red);border-radius:8px;cursor:pointer;font-family:inherit">Reload App</button></div>';
                 }
             }
 
-            function finishWorkout() { stopTimer();
+            function finishWorkout() { if(byId('btnFinish').disabled)return;
+                stopTimer();
                 document.getElementById('notesBox').style.display = 'block';
                 document.getElementById('notesTxt').focus(); }
 
@@ -4133,7 +4149,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                     h += '</div>';
                 }); return h; }
 
-            function openSett() { document.querySelector('#mSett .mdl').scrollTop=0; ew = aw;
+            function openSett() { iClose(); document.querySelector('#mSett .mdl').scrollTop=0; ew = aw;
                 ed = ad;
                 document.getElementById('mSett').classList.add('open');
                 renderWC();
@@ -4141,7 +4157,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 renderED();
                 setTimeout(initManualLogForm, 100); }
 
-            function closeSett() { if(document.body.classList.contains('home5'))renderHome(); document.getElementById('mSett').classList.remove('open');
+            function closeSett() { iClose(); if(document.body.classList.contains('home5'))renderHome(); document.getElementById('mSett').classList.remove('open');
                 renderWNav();
                 renderDNav();
                 updateAll(); }
@@ -4159,7 +4175,7 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                         renderDC();
                         renderED(); }); }); }
 
-            function renderDC() { byId('orderDays').disabled=!ew||orderedDays(ew).length<2; let c = document.getElementById('dChips'); if (!ew) { c.innerHTML = ''; return; } let ds =
+            function renderDC() { byId('btnDelD').disabled=!orderedDays(ew).length; byId('orderDays').disabled=!ew||orderedDays(ew).length<2; let c = document.getElementById('dChips'); if (!ew) { c.innerHTML = ''; return; } let ds =
                     orderedDays(ew),
                     h = ''; if (!ed || !(W[ew] && W[ew][ed])) ed = ds[0] || '';
                 ds.forEach(d => { h += '<button class="chip' + (d === ed ? ' sel' : '') + '" data-d="' + esc(d) + '">' + esc(
@@ -4181,7 +4197,11 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 if(pending6(ew,ed)){
                     c.innerHTML=h;
                     byId('rnBtn').onclick=renameDay;
-                    c.append('Finish this day or clear its draft before editing the exercise order.');
+                    c.append('Discard this unfinished session to edit exercises. Completed sessions stay in history.');
+                    const clear=document.createElement('button');
+                    clear.id='clearEditor78';clear.className='soft5';clear.textContent='Discard session';
+                    clear.onclick=()=>discard78(ew,ed);
+                    c.append(clear);
                     return;
                 }
                 if (!exs.length) h +=
@@ -4253,37 +4273,58 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 return plan?.fit9||plan?.start||plan?.notes||Object.keys(plan?.swaps||{}).length||Object.keys(plan?.loads||{}).length||
                     Object.keys(R).some(k=>k.startsWith(w+'|'+d+'|'));
             }
-            function delWorkout() { if (Object.keys(W).length <= 1) return;
-                if(orderedDays(ew).some(d=>pending6(ew,d)))return alert('Finish or clear your drafts in this program before deleting it.');
-                iConfirmDanger('Delete "' + ew + '" and ALL data?', function() { delete W[ew]; if(plus.dayOrder)delete plus.dayOrder[ew]; if (aw === ew) { aw = Object
-                        .keys(W)[0] || '';
-                        ad = orderedDays(aw)[0] || ''; }
-                    ew = Object.keys(W)[0] || '';
-                    ed = orderedDays(ew)[0] || '';
-                    save();
-                    renderWNav();
-                    renderDNav();
-                    updateAll();
-                    renderWC();
-                    renderDC();
-                    renderED(); }); }
+            function removePlan78(whole){
+                const w=ew,d=ed;
+                if(!W[w]||(!whole&&!Object.hasOwn(W[w],d)))return;
+                const label=whole?'program “'+w+'”':'day “'+d+'”';
+                iConfirmDanger('Delete '+label+' and its unfinished sets, notes and schedule? Completed history stays.',()=>{
+                    if(ew!==w||(!whole&&ed!==d))return;
+                    capture8('Before deleting '+label);
+                    const old=[W,R,plus,aw,ad,lastCompletedDay];
+                    const active=aw===w&&(whole||ad===d);
+                    const matches=(program,day)=>program===w&&(whole||day===d);
+                    W={...W,[w]:{...W[w]}};
+                    plus=JSON.parse(JSON.stringify(plus));
+                    R=Object.fromEntries(Object.entries(R).filter(([key])=>!matches(...key.split('|'))));
+                    for(const key of Object.keys(plus.drafts)){
+                        let pair;
+                        try{pair=JSON.parse(key)}catch{continue}
+                        if(Array.isArray(pair)&&matches(...pair))delete plus.drafts[key];
+                    }
+                    if(plus.agenda)plus.agenda=plus.agenda.filter(a=>!matches(a.w,a.d));
+                    if(whole){
+                        delete W[w];
+                        if(plus.dayOrder)delete plus.dayOrder[w];
+                        if(!Object.keys(W).length)W['New program']={};
+                    }else{
+                        delete W[w][d];
+                        if(plus.dayOrder)plus.dayOrder[w]=orderedDays(w);
+                    }
+                    if(aw===w&&(whole||lastCompletedDay===d))lastCompletedDay=null;
+                    if(active){
+                        if(whole)aw=Object.keys(W).find(k=>orderedDays(k).some(day=>W[k][day].length))||Object.keys(W)[0];
+                        ad=orderedDays(aw).find(day=>W[aw][day].length)||orderedDays(aw)[0]||'';
+                        delete plus.timer;
+                    }
+                    if(!save()){
+                        [W,R,plus,aw,ad,lastCompletedDay]=old;
+                        alert('Deletion was not saved. '+byId('saveError').textContent);
+                        return;
+                    }
+                    if(active){stopTimer();selectedMuscle=pendingDaySwitch=null}
+                    ew=whole?aw:w;
+                    ed=ew===aw?ad:orderedDays(ew)[0]||'';
+                    renderWNav();renderDNav();updateAll();renderWC();renderDC();renderED();
+                });
+            }
+            function delWorkout(){removePlan78(true)}
+            function delDay(){removePlan78(false)}
 
             function addDay() { if (!ew) return;
                 iPrompt('New Day Name', 'e.g. Push A', function(nm) { if (!W[ew]) W[ew] = {}; if (!W[ew][nm]) { const order=orderedDays(ew); W[ew][nm]=[]; (plus.dayOrder ||= {})[ew]=[...order,nm]; }
                     ed = nm; if (aw === ew && !ad) ad = nm;
                     save();
                     renderDNav();
-                    renderDC();
-                    renderED(); }); }
-
-            function delDay() { if (!ew || !ed) return; if(pending6(ew,ed))return alert('Finish or clear the draft before deleting this day.'); if (orderedDays(ew).length <= 1) return;
-                iConfirmDanger('Delete "' + ed + '" and exercises?', function() { delete W[ew][ed]; if(plus.dayOrder?.[ew])plus.dayOrder[ew]=orderedDays(ew); if (aw === ew && ad ===
-                        ed) ad = orderedDays(ew)[0] || '';
-                    ed = orderedDays(ew)[0] || '';
-                    save();
-                    renderWNav();
-                    renderDNav();
-                    updateAll();
                     renderDC();
                     renderED(); }); }
 
@@ -4669,6 +4710,22 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 }});
                 metrics();
                 const done = fields.filter(f => f.value.trim()).length;
+                const empty=!fields.length;
+                document.body.classList.toggle('empty78',empty);
+                byId('btnFinish').hidden=empty;
+                byId('btnFinish').disabled=!fields.some(f=>+f.value>0);
+                byId('drop78').hidden=!pending6(aw,ad)&&!done;
+                if(empty){
+                    byId('notesBox').style.display='none';
+                    const area=byId('exArea');
+                    const hasPlan=gEx().length>0;
+                    area.innerHTML='<section id="empty78"><h2></h2><p></p><button class="soft5" id="build78"></button><button class="soft5" id="manage78">Manage workouts</button></section>';
+                    byId('empty78').querySelector('h2').textContent=hasPlan?'No sets selected':ad?'No exercises in '+ad:'Start a workout';
+                    byId('empty78').querySelector('p').textContent=hasPlan?'Review your time limit or restore the full workout.':ad?'Choose another day, paste a plan or add exercises in Settings.':'Paste a plan or add a day in Manage workouts.';
+                    byId('build78').textContent=hasPlan?'Review Fit time':'Paste workout';
+                    byId('build78').onclick=()=>byId(hasPlan?'fit9':'openBulk').click();
+                    byId('manage78').onclick=()=>byId('tab4').click();
+                }
                 byId('nextSet').textContent = done + '/' + fields.length + ' sets' + (done < fields.length ? ' · Next →' : ' ✓');
                 byId('nextSet').disabled = done === fields.length;
                 byId('nextSet').onclick = () => {
@@ -5034,9 +5091,9 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 byId('pickLabel').textContent=active?'IN PROGRESS':day&&score(day)?'RECOVERY IN PROGRESS':'TODAY’S PICK';
                 byId('pickDay').textContent=day||'Build a plan';
                 byId('pickInfo').textContent=day===ad&&draft().fit9?draft().fit9.minutes+' min plan · '+draft().fit9.keep.flat().length+' sets':day?(sensitive(day)?'Check sensitive areas · ':lowSleep8()?'Short sleep · ':score(day)&&!active?'Rest if sore · ':'')+W[aw][day].length+' exercises · '+W[aw][day].reduce((n,e)=>n+e.sets,0)+' sets':'Start with a full body workout';
-                byId('start5').textContent=active?'Resume workout →':day?'Start training →':'Choose workout →';
+                byId('start5').textContent=active?'Resume workout →':day?'Start training →':'Build a workout →';
                 byId('start5').onclick=()=>{
-                    if(!day)return coach5(0);
+                    if(!day)return route5(false);
                     if(day!==ad){stopTimer();ad=day;save();renderDNav();updateAll()}
                     route5(false);
                 };
@@ -5214,14 +5271,20 @@ function buildFrontSVG() { let mm = getMuscleMap(); let mc = mColor; let sel = s
                 byId('saveTemplate').disabled=!gEx().length;
                 library6();openKit('templates6','Templates');
             }
-            byId('discard6').onclick=()=>{
-                if(!confirm('Clear unfinished sets, swaps and notes for '+ad+'? Saved sessions are kept.'))return;
+            byId('drop78').onclick=byId('discard6').onclick=()=>discard78(aw,ad);
+            function discard78(w,d){
+                if(!confirm('Discard unfinished sets, swaps and notes for '+d+'? Your plan and completed sessions stay saved.'))return;
                 capture8('Before clearing draft');
-                const old=R;
-                R=Object.fromEntries(Object.entries(R).filter(([k])=>!k.startsWith(aw+'|'+ad+'|')));
-                if(!revise6(()=>delete plus.drafts[JSON.stringify([aw,ad])])){R=old;return}
-                stopTimer();byId('notesBox').style.display='none';updateAll();renderHome();
-            };
+                const old=R,active=w===aw&&d===ad;
+                R=Object.fromEntries(Object.entries(R).filter(([k])=>!k.startsWith(w+'|'+d+'|')));
+                if(!revise6(()=>{
+                    delete plus.drafts[JSON.stringify([w,d])];
+                    if(active)delete plus.timer;
+                })){R=old;alert(byId('saveError').textContent);return}
+                if(active){stopTimer();updateAll()}
+                if(byId('mSett').classList.contains('open'))renderED();
+                renderHome();
+            }
             byId('homeTemplates').onclick=templates6;
             byId('trainTemplates').onclick=templates6;
             byId('saveTemplate').onclick=()=>{
