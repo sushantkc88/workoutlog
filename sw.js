@@ -1,12 +1,12 @@
 // Change release with each app update. Scope caches to this Pages project.
 const base = self.registration.scope;
-const cacheName = 'gymlog:' + base + ':v7.2';
+const cacheName = 'gymlog:' + base + ':v7.7';
 const assets = ['index.html','manifest.webmanifest','icon.png'].map(path => new URL(path,base).href);
 self.addEventListener('install', event => event.waitUntil((async()=>{
   const files = await Promise.all(assets.map(async url=>{
     const response = await fetch(url,{cache:'reload'});
     if (!response.ok || response.redirected) throw Error('Missing app file');
-    if (url===assets[0] && !(await response.clone().text()).includes('id="orderDays"')) throw Error('Upload HTML first');
+    if (url===assets[0] && !(await response.clone().text()).includes('data-release="7.7"')) throw Error('Upload HTML first');
     return response;
   }));
   const cache = await caches.open(cacheName);
